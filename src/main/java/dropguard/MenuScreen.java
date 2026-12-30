@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,6 +36,8 @@ public class MenuScreen extends Screen {
     private String query = "";
     private Item selected;
     private String message = "";
+    private int category = 0;
+    private List<PackMixer.Picture> pictures = List.of();
 
     public MenuScreen() {
         super(Component.literal("Spezii Essentials"));
@@ -46,7 +49,7 @@ public class MenuScreen extends Screen {
     }
 
     private int tileH() {
-        return new int[]{48, 56, 62}[Math.floorMod(Config.INSTANCE.menuSize, 3)];
+        return new int[]{54, 58, 62}[Math.floorMod(Config.INSTANCE.menuSize, 3)];
     }
 
     private int tileX(int i) {
@@ -118,7 +121,7 @@ public class MenuScreen extends Screen {
         }
 
         addRenderableWidget(Button.builder(Component.literal("Zur\u00fcck"), b -> onClose())
-                .bounds(x, height / 2 + 66, 200, 20).build());
+                .bounds(x, height / 2 + 66, page == Page.PACKS ? 98 : 200, 20).build());
     }
 
     private void initDropSize(int y) {
@@ -189,29 +192,83 @@ public class MenuScreen extends Screen {
         g.centeredText(font, label, width / 2, height / 2 + 20, t.sub());
     }
 
-    private void initPacks(int y) {
-        List<String> packs = PackMixer.listPacks();
-        for (int i = 0; i < PackMixer.CATEGORIES.length; i++) {
-            String key = PackMixer.CATEGORIES[i].label();
-            int x = width / 2 - 154 + (i % 2) * 156;
-            Button button = Button.builder(packLabel(key), b -> {
-                int next = packs.indexOf(Config.INSTANCE.packChoice.get(key)) + 1;
-                if (next >= packs.size()) Config.INSTANCE.packChoice.remove(key);
-                else Config.INSTANCE.packChoice.put(key, packs.get(next));
-                b.setMessage(packLabel(key));
-            }).bounds(x, y + (i / 2) * 22, 152, 20).build();
-            addRenderableWidget(button);
-        }
-        addRenderableWidget(Button.builder(Component.literal("Anwenden"), b -> message = PackMixer.apply())
-                .bounds(width / 2 + 2, y + 88, 152, 20).build());
-        if (packs.isEmpty()) message = "Keine Packs im resourcepacks-Ordner.";
+    private int catX(int i) {
+        return width / 2 - 76 + (i % 7) * 22;
     }
 
-    private static Component packLabel(String key) {
-        String pack = Config.INSTANCE.packChoice.getOrDefault(key, "Standard").replace(".zip", "")
+    private int catY(int i) {
+        return height / 2 - 74 + (i / 7) * 22;
+    }
+
+    private void initPacks(int y) {
+        List<String> packs = PackMixer.listPacks();
+        addRenderableWidget(Button.builder(Component.literal("<"), b -> cycle(packs, -1))
+                .bounds(width / 2 - 110, height / 2 - 18, 20, 18).build());
+        addRenderableWidget(Button.builder(Component.literal(">"), b -> cycle(packs, 1))
+                .bounds(width / 2 + 90, height / 2 - 18, 20, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Anwenden"), b -> message = PackMixer.apply())
+                .bounds(width / 2 + 2, height / 2 + 66, 98, 20).build());
+        if (packs.isEmpty()) message = "Keine Packs gefunden.";
+        loadPreview();
+    }
+
+    private void cycle(List<String> packs, int step) {
+        String key = PackMixer.CATEGORIES[category].label();
+        // Position 0 = Standard, danach alle Packs
+        int now = packs.indexOf(Config.INSTANCE.packChoice.get(key)) + 1;
+        int next = Math.floorMod(now + step, packs.size() + 1);
+        if (next == 0) Config.INSTANCE.packChoice.remove(key);
+        else Config.INSTANCE.packChoice.put(key, packs.get(next - 1));
+        loadPreview();
+    }
+
+    private void loadPreview() {
+        PackMixer.Category c = PackMixer.CATEGORIES[category];
+        pictures = PackMixer.preview(Config.INSTANCE.packChoice.get(c.label()), c);
+    }
+
+    private static ItemStack iconStack(PackMixer.Category c) {
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(c.icon())));
+    }
+
+    private void drawPacks(GuiGraphicsExtractor g, Theme t, int mouseX, int mouseY) {
+        for (int i = 0; i < PackMixer.CATEGORIES.length; i++) {
+            PackMixer.Category c = PackMixer.CATEGORIES[i];
+            int x = catX(i), y = catY(i);
+            boolean marked = i == category || inside(mouseX, mouseY, x, y, 20, 20);
+            box(g, x, y, 20, 20, marked ? t.hover() : t.tile(), i == category ? t.accent() : 0x40FFFFFF);
+            g.item(iconStack(c), x + 2, y + 2);
+            if (Config.INSTANCE.packChoice.containsKey(c.label())) g.fill(x + 15, y + 2, x + 18, y + 5, t.accent());
+        }
+        PackMixer.Category c = PackMixer.CATEGORIES[category];
+        g.centeredText(font, Component.literal(c.label()), width / 2, height / 2 - 28, t.accent());
+        String pack = Config.INSTANCE.packChoice.getOrDefault(c.label(), "Standard").replace(".zip", "")
                 .replaceAll("\u00a7.", "");
-        String text = key + ": " + pack;
-        return Component.literal(text.length() > 26 ? text.substring(0, 25) + "." : text);
+        if (pack.length() > 28) pack = pack.substring(0, 27) + ".";
+        g.centeredText(font, Component.literal(pack), width / 2, height / 2 - 13, t.text());
+
+        box(g, width / 2 - 90, height / 2 + 6, 180, 56, t.tile(), t.accent());
+        if (!Config.INSTANCE.packChoice.containsKey(c.label())) {
+            g.centeredText(font, Component.literal("Mit < > ein Pack w\u00e4hlen"), width / 2, height / 2 + 30, t.sub());
+        } else if (pictures.isEmpty()) {
+            g.centeredText(font, Component.literal("Keine Vorschau in diesem Pack"), width / 2, height / 2 + 30, t.sub());
+        } else {
+            int startX = width / 2 - pictures.size() * 56 / 2 + 4;
+            for (int i = 0; i < pictures.size(); i++) drawPicture(g, pictures.get(i), startX + i * 56, height / 2 + 10, 48);
+        }
+        g.centeredText(font, Component.literal(message), width / 2, height / 2 + 96, t.text());
+    }
+
+    private static void drawPicture(GuiGraphicsExtractor g, PackMixer.Picture picture, int x, int y, int target) {
+        int n = picture.size();
+        for (int py = 0; py < n; py++) {
+            for (int px = 0; px < n; px++) {
+                int color = picture.pixels()[py * n + px];
+                if ((color >>> 24) == 0) continue;
+                g.fill(x + px * target / n, y + py * target / n,
+                        x + (px + 1) * target / n, y + (py + 1) * target / n, color);
+            }
+        }
     }
 
     private int slotX(int i) {
@@ -258,6 +315,15 @@ public class MenuScreen extends Screen {
                 }
             }
         }
+        if (page == Page.PACKS && event.button() == 0) {
+            for (int i = 0; i < PackMixer.CATEGORIES.length; i++) {
+                if (inside(event.x(), event.y(), catX(i), catY(i), 20, 20)) {
+                    category = i;
+                    loadPreview();
+                    return true;
+                }
+            }
+        }
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -271,9 +337,7 @@ public class MenuScreen extends Screen {
         int left = width / 2 - 162, right = width / 2 + 162;
         int top = height / 2 - 112, bottom = height / 2 + 92;
 
-        g.fill(left, top, right, bottom, t.panel());
-        frame(g, left, top, right - left, bottom - top, t.accent());
-        decorate(g, t, left, top, right, bottom);
+        background(g, t, left, top, right, bottom);
 
         super.extractRenderState(g, mouseX, mouseY, delta);
 
@@ -281,16 +345,23 @@ public class MenuScreen extends Screen {
         String heading = page == Page.MAIN ? "Spezii Essentials"
                 : page == Page.PACKS ? "Packs mischen" : NAMES[page.ordinal() - 1];
         g.pose().pushMatrix();
-        g.pose().translate(width / 2f, height / 2f - 104);
+        g.pose().translate(width / 2f, height / 2f - 106);
         g.pose().scale(2f, 2f);
-        g.centeredText(font, Component.literal(heading), 0, 0, t.accent());
+        if (page == Page.MAIN) {
+            int first = font.width("Spezii "), second = font.width("Essentials");
+            int start = -(first + second) / 2;
+            g.centeredText(font, Component.literal("Spezii"), start + font.width("Spezii") / 2, 0, t.accent());
+            g.centeredText(font, Component.literal("Essentials"), start + first + second / 2, 0, t.text());
+        } else {
+            g.centeredText(font, Component.literal(heading), 0, 0, t.accent());
+        }
         g.pose().popMatrix();
 
         switch (page) {
             case MAIN -> drawMain(g, t, mouseX, mouseY);
             case DROP -> drawInventory(g, t);
             case DROPSIZE -> drawDropSize(g, t, mouseX, mouseY);
-            case PACKS -> g.centeredText(font, Component.literal(message), width / 2, height / 2 + 52, t.sub());
+            case PACKS -> drawPacks(g, t, mouseX, mouseY);
             case LOOT -> g.centeredText(font, Component.literal("Dieses Modul kommt bald."),
                     width / 2, height / 2 - 10, t.sub());
             case TOTEM -> drawPreview(g);
@@ -300,39 +371,44 @@ public class MenuScreen extends Screen {
     }
 
     private void drawMain(GuiGraphicsExtractor g, Theme t, int mouseX, int mouseY) {
-        g.centeredText(font, Component.literal("Design: " + t.name()), width / 2, height / 2 - 85, t.sub());
         for (int i = 0; i < TILES.length; i++) {
             int x = tileX(i), y = tileY(i), w = tileW(), h = tileH();
             boolean hover = inside(mouseX, mouseY, x, y, w, h);
-            g.fill(x, y, x + w, y + h, hover ? t.hover() : t.tile());
-            frame(g, x, y, w, h, hover ? t.accent() : (t.accent() & 0x00FFFFFF) | 0x66000000);
-            icon(g, i, x + w / 2 - 8, y + h / 2 - 20);
-            g.centeredText(font, Component.literal(NAMES[i]), x + w / 2, y + h / 2, t.text());
-            g.centeredText(font, Component.literal(INFOS[i]), x + w / 2, y + h / 2 + 11, t.sub());
+            if (hover) y -= 2; // Kachel hebt sich an
+            box(g, x, y, w, h, hover ? t.hover() : t.tile(), hover ? t.text() : t.accent());
+            g.pose().pushMatrix();
+            g.pose().translate(x + w / 2f - 16, y + 4);
+            g.pose().scale(2f, 2f);
+            icon(g, i, 0, 0);
+            g.pose().popMatrix();
+            boolean info = h >= 58;
+            g.centeredText(font, Component.literal(NAMES[i]), x + w / 2, y + h - (info ? 21 : 13), t.text());
+            if (info) g.centeredText(font, Component.literal(INFOS[i]), x + w / 2, y + h - 11, t.sub());
         }
         String[] footer = {
                 "Gr\u00f6\u00dfe: " + new String[]{"Klein", "Mittel", "Gro\u00df"}[Math.floorMod(Config.INSTANCE.menuSize, 3)],
                 "Mod: " + (Config.INSTANCE.enabled ? "AN" : "AUS"),
-                "Design wechseln"};
+                "Look: " + t.name()};
         for (int i = 0; i < 3; i++) {
             int x = footerX(i), y = footerY();
-            g.fill(x, y, x + 100, y + 18, inside(mouseX, mouseY, x, y, 100, 18) ? t.hover() : t.tile());
-            frame(g, x, y, 100, 18, t.accent());
+            boolean hover = inside(mouseX, mouseY, x, y, 100, 18);
+            box(g, x, y, 100, 18, hover ? t.hover() : t.tile(), hover ? t.text() : t.accent());
             g.centeredText(font, Component.literal(footer[i]), x + 50, y + 5, t.text());
         }
     }
 
-    private void icon(GuiGraphicsExtractor g, int index, int x, int y) {
-        if (index == 0) { // eigenes rotes Schloss
-            g.pose().pushMatrix();
-            g.pose().translate(x + 1, y - 1);
-            g.pose().scale(2f, 2f);
-            LockIcon.draw(g, 0, 0);
-            g.pose().popMatrix();
-            return;
-        }
-        Item[] items = {Items.AIR, Items.DIAMOND_SWORD, Items.MACE, Items.PAINTING, Items.EMERALD, Items.TOTEM_OF_UNDYING};
-        g.item(new ItemStack(items[index]), x, y);
+    // Klobige Kachel mit abgerundeten Pixel-Ecken und Schatten
+    private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
+        g.fill(x + 2, y + h, x + w - 1, y + h + 3, 0x70000000);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
+        g.fill(x + 3, y, x + w - 3, y + 2, edge);
+        g.fill(x + 3, y + h - 2, x + w - 3, y + h, edge);
+        g.fill(x, y + 3, x + 2, y + h - 3, edge);
+        g.fill(x + w - 2, y + 3, x + w, y + h - 3, edge);
+        g.fill(x + 1, y + 1, x + 3, y + 3, edge);
+        g.fill(x + w - 3, y + 1, x + w - 1, y + 3, edge);
+        g.fill(x + 1, y + h - 3, x + 3, y + h - 1, edge);
+        g.fill(x + w - 3, y + h - 3, x + w - 1, y + h - 1, edge);
     }
 
     private void drawInventory(GuiGraphicsExtractor g, Theme t) {
@@ -369,29 +445,69 @@ public class MenuScreen extends Screen {
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
-    // Jedes Design hat seine eigene Verzierung
-    private void decorate(GuiGraphicsExtractor g, Theme t, int left, int top, int right, int bottom) {
+    private void background(GuiGraphicsExtractor g, Theme t, int left, int top, int right, int bottom) {
+        int height = bottom - top, width = right - left;
+        for (int y = 0; y < height; y += 4) {
+            g.fill(left, top + y, right, Math.min(bottom, top + y + 4), mix(t.top(), t.bottom(), y / (float) height));
+        }
         long time = System.currentTimeMillis();
-        if (Config.INSTANCE.theme == 0) { // Rot: dicke Ecken
-            for (int[] c : new int[][]{{left, top, 1, 1}, {right, top, -1, 1}, {left, bottom, 1, -1}, {right, bottom, -1, -1}}) {
-                g.fill(Math.min(c[0], c[0] + 24 * c[2]), Math.min(c[1], c[1] + 3 * c[3]),
-                        Math.max(c[0], c[0] + 24 * c[2]), Math.max(c[1], c[1] + 3 * c[3]), t.accent());
-                g.fill(Math.min(c[0], c[0] + 3 * c[2]), Math.min(c[1], c[1] + 24 * c[3]),
-                        Math.max(c[0], c[0] + 3 * c[2]), Math.max(c[1], c[1] + 24 * c[3]), t.accent());
+        int look = Math.floorMod(Config.INSTANCE.theme, 3);
+        if (look == 0) { // Galaxie: Nebel und Sterne
+            for (int i = 0; i < 26; i++) {
+                int cx = left + 30 + (int) (i * 9.5);
+                int cy = top + 110 + (int) (Math.sin(i * 0.35 + time * 0.0005) * 45);
+                g.fill(cx - 16, cy - 7, cx + 16, cy + 7, 0x14B04CFF);
+                g.fill(cx - 8, cy - 14, cx + 8, cy + 14, 0x103D6BFF);
             }
-        } else if (Config.INSTANCE.theme == 1) { // Ozean: bewegte Welle
-            for (int x = left + 1; x < right - 1; x += 2) {
-                int wave = (int) (Math.sin(x * 0.06 + time * 0.003) * 3);
-                g.fill(x, bottom - 6 + wave, x + 2, bottom - 1, 0x552EE6D6);
-            }
-        } else { // Galaxie: funkelnde Sterne
-            for (int i = 0; i < 45; i++) {
-                int x = left + 4 + (i * 97) % (right - left - 8);
-                int y = top + 4 + (i * 53) % (bottom - top - 8);
+            for (int i = 0; i < 70; i++) {
+                int x = left + 3 + (i * 97) % (width - 8), y = top + 3 + (i * 53) % (height - 8);
                 int alpha = 40 + (int) (100 * (1 + Math.sin(time * 0.003 + i)));
-                g.fill(x, y, x + 1 + i % 2, y + 1 + i % 2, (alpha << 24) | 0xFFFFFF);
+                g.fill(x, y, x + 1, y + 1, (alpha << 24) | 0xFFFFFF);
+                if (i % 11 == 0) {
+                    g.fill(x - 2, y, x + 3, y + 1, (alpha / 2 << 24) | 0xFFFFFF);
+                    g.fill(x, y - 2, x + 1, y + 3, (alpha / 2 << 24) | 0xFFFFFF);
+                }
+            }
+        } else if (look == 1) { // Wasser: Wellen oben, Blasen steigen auf
+            for (int x = 0; x < width; x += 3) {
+                int wave = (int) (Math.sin(x * 0.07 + time * 0.003) * 4);
+                g.fill(left + x, top, left + x + 3, top + 6 + wave, 0x804FE3FF);
+                g.fill(left + x, top, left + x + 3, top + 3 + wave / 2, 0xA0D8F8FF);
+            }
+            for (int i = 0; i < 28; i++) {
+                int x = left + 6 + (i * 73) % (width - 14);
+                int y = bottom - 6 - (int) ((time / (18 + i % 5 * 4) + i * 41) % (height - 16));
+                int r = 2 + i % 3;
+                g.fill(x, y, x + r, y + 1, 0x90CFF4FF);
+                g.fill(x, y + r, x + r, y + r + 1, 0x90CFF4FF);
+                g.fill(x - 1, y + 1, x, y + r, 0x90CFF4FF);
+                g.fill(x + r, y + 1, x + r + 1, y + r, 0x90CFF4FF);
+            }
+        } else { // Lava: Lavasee unten, Funken steigen auf
+            for (int x = 0; x < width; x += 3) {
+                int a = (int) (Math.sin(x * 0.05 + time * 0.0015) * 5);
+                int b = (int) (Math.sin(x * 0.11 - time * 0.002) * 3);
+                g.fill(left + x, bottom - 18 + a, left + x + 3, bottom, 0x90C62B00);
+                g.fill(left + x, bottom - 10 + b, left + x + 3, bottom, 0xC0FF6A00);
+                g.fill(left + x, bottom - 3 + b / 2, left + x + 3, bottom, 0xFFFFC52E);
+            }
+            for (int i = 0; i < 36; i++) {
+                int x = left + 4 + (i * 89) % (width - 8) + (int) (Math.sin(time * 0.002 + i) * 3);
+                int rise = (int) ((time / (22 + i % 4 * 7) + i * 37) % (height - 24));
+                int alpha = Math.max(0, 220 - rise);
+                g.fill(x, bottom - 18 - rise, x + 2, bottom - 16 - rise, (alpha << 24) | 0xFF9A1F);
             }
         }
+        frame(g, left - 1, top - 1, width + 2, height + 2, t.accent());
+    }
+
+    private static int mix(int a, int b, float p) {
+        int result = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int from = (a >>> shift) & 255, to = (b >>> shift) & 255;
+            result |= (int) (from + (to - from) * p) << shift;
+        }
+        return result;
     }
 
     @Override

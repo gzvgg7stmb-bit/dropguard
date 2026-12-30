@@ -1,11 +1,11 @@
 package dropguard;
 
-/** Die drei Designs des Menues. Farben als ARGB. */
-public record Theme(String name, int panel, int tile, int hover, int accent, int text, int sub) {
+/** Die drei Designs: Hintergrund-Verlauf, Kacheln und Schriftfarben (ARGB). */
+public record Theme(String name, int top, int bottom, int tile, int hover, int accent, int text, int sub) {
     public static final Theme[] ALL = {
-            new Theme("Rot", 0xE6120A0C, 0xFF241015, 0xFF3D1620, 0xFFFF3B4E, 0xFFFFFFFF, 0xFFC9A0A6),
-            new Theme("Ozean", 0xE6071420, 0xFF0D2538, 0xFF143A55, 0xFF2EE6D6, 0xFFFFFFFF, 0xFF9CC7D6),
-            new Theme("Galaxie", 0xE6110A22, 0xFF201340, 0xFF33205F, 0xFFD46BFF, 0xFFFFFFFF, 0xFFBBA8DC),
+            new Theme("Galaxie", 0xF00B0620, 0xF02A0F4A, 0xD01C1040, 0xE0392070, 0xFFE07BFF, 0xFFFFFFFF, 0xFFC9B6EC),
+            new Theme("Wasser", 0xF00A4A7A, 0xF0031A33, 0xC0083158, 0xD0125A8C, 0xFF4FE3FF, 0xFFFFFFFF, 0xFFB5E2F5),
+            new Theme("Lava", 0xF0160605, 0xF04A1204, 0xD0260A08, 0xE0551808, 0xFFFF8A1F, 0xFFFFFFFF, 0xFFFFC9A3),
     };
 
     public static Theme current() {

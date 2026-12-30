@@ -23,9 +23,11 @@ public class Config {
         public int density = 100;
         public int speed = 100;
         public int color = 0;  // 0 = Originalfarbe, sonst 0xRRGGBB
+        // Alle angewendeten Effekte; "type" ist nur der gerade angezeigte
+        public java.util.Set<Integer> active = new java.util.LinkedHashSet<>();
     }
 
-    public Fx mace = new Fx();
+    public Fx mace = defaultMace();
     public Fx kill = new Fx();
     public Fx pop = new Fx();
     public boolean killPlayers = true;
@@ -42,6 +44,12 @@ public class Config {
 
     public java.util.Map<String, Integer> dropScale = new java.util.HashMap<>();  // Prozent
     public java.util.Map<String, String> packChoice = new java.util.HashMap<>();
+
+    public static Fx defaultMace() {
+        Fx fx = new Fx();
+        fx.active.add(0);  // Schockwelle
+        return fx;
+    }
 
     public static float dropFactor(ItemStack stack) {
         if (!INSTANCE.enabled || stack.isEmpty()) return 1f;

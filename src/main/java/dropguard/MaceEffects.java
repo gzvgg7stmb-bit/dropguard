@@ -43,15 +43,21 @@ public class MaceEffects {
     private static int watchTicks;
 
     public static void play(Level level, double x, double y, double z, Config.Fx fx) {
+        for (int type : fx.active) {
+            playOne(level, x, y, z, fx, Math.floorMod(type, TYPES.length));
+        }
+    }
+
+    private static void playOne(Level level, double x, double y, double z, Config.Fx fx, int type) {
         double size = fx.size / 100.0, speed = fx.speed / 100.0;
         int count = Math.max(1, 40 * fx.density / 100);
-        if (fx.type == 0) { // Boden unter dem Ziel suchen
+        if (type == 0) { // Boden unter dem Ziel suchen
             BlockPos pos = BlockPos.containing(x, y - 0.1, z);
             for (int i = 0; i < 6 && level.getBlockState(pos).isAir(); i++) pos = pos.below();
             if (!level.getBlockState(pos).isAir()) WAVES.add(new Wave(level, x, pos.getY() + 1.05, z, fx));
             return;
         }
-        if (fx.type == 3) {
+        if (type == 3) {
             for (int i = 0; i < Math.max(1, count / 10); i++) {
                 level.addParticle(ParticleTypes.EXPLOSION, x + (Math.random() - 0.5) * size * 2,
                         y + 1 + (Math.random() - 0.5) * size, z + (Math.random() - 0.5) * size * 2, 0, 0, 0);
@@ -62,7 +68,7 @@ public class MaceEffects {
             double a = Math.random() * Math.PI * 2;
             double vx = Math.cos(a) * 0.3 * size * speed, vz = Math.sin(a) * 0.3 * size * speed;
             double vy = (Math.random() - 0.3) * 0.5 * size * speed;
-            switch (fx.type) {
+            switch (type) {
                 case 1 -> add(level, fx, ParticleTypes.ELECTRIC_SPARK, x, y + 1, z, vx * 3, vy, vz * 3);
                 case 2 -> add(level, fx, ParticleTypes.FLAME, x, y + 0.5, z, vx / 2, Math.abs(vy) / 2, vz / 2);
                 case 4 -> add(level, fx, ParticleTypes.END_ROD, x, y + 1, z, vx / 2, vy, vz / 2);

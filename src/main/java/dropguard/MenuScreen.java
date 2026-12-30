@@ -155,7 +155,7 @@ public class MenuScreen extends Screen {
                 c.dropProtect = true;
             }
             case EFFECTS -> {
-                c.mace = new Config.Fx();
+                c.mace = Config.defaultMace();
                 c.kill = new Config.Fx();
                 c.pop = new Config.Fx();
                 c.killPlayers = true;
@@ -192,28 +192,33 @@ public class MenuScreen extends Screen {
                 rebuildWidgets();
             });
         }
-        toggle(l, y - 55, 148, "Effekt", () -> fx().on, () -> fx().on = !fx().on);
-        int top = y - 38;
+        toggle(l, y - 56, 148, "Effekte", () -> fx().on, () -> fx().on = !fx().on);
+        int top = y - 40;
         if (tab == 1) {
             toggle(l, top, 73, "Spieler", () -> c.killPlayers, () -> c.killPlayers = !c.killPlayers);
             toggle(l + 75, top, 73, "Mobs", () -> c.killMobs, () -> c.killMobs = !c.killMobs);
-            top += 17;
+            top += 16;
         }
         button(l, top, 18, 14, "<", () -> fx().type = Math.floorMod(fx().type - 1, MaceEffects.TYPES.length));
         button(l + 20, top, 108, 14, () -> MaceEffects.TYPES[Math.floorMod(fx().type, MaceEffects.TYPES.length)],
-                () -> false, () -> fx().type = (fx().type + 1) % MaceEffects.TYPES.length);
+                () -> fx().active.contains(fx().type), () -> fx().type = (fx().type + 1) % MaceEffects.TYPES.length);
         button(l + 130, top, 18, 14, ">", () -> fx().type = (fx().type + 1) % MaceEffects.TYPES.length);
-        slider(l, top + 17, 148, "Gr\u00f6\u00dfe", 25, 200, () -> fx().size, v -> fx().size = v);
-        slider(l, top + 34, 148, "Dichte", 25, 200, () -> fx().density, v -> fx().density = v);
-        slider(l, top + 51, 148, "Tempo", 25, 200, () -> fx().speed, v -> fx().speed = v);
+        // Anwenden: nur diesen Effekt an- oder abschalten, die anderen bleiben
+        button(l, top + 16, 148, 14, () -> fx().active.contains(fx().type) ? "Entfernen" : "Anwenden",
+                () -> fx().active.contains(fx().type), () -> {
+                    if (!fx().active.remove(fx().type)) fx().active.add(fx().type);
+                });
+        slider(l, top + 32, 148, "Gr\u00f6\u00dfe", 25, 200, () -> fx().size, v -> fx().size = v);
+        slider(l, top + 48, 148, "Dichte", 25, 200, () -> fx().density, v -> fx().density = v);
+        slider(l, top + 64, 148, "Tempo", 25, 200, () -> fx().speed, v -> fx().speed = v);
     }
 
     private int colorX(int i) {
-        return leftX() + (i % 8) * 18;
+        return rightX() + 4 + (i % 8) * 18;
     }
 
     private int colorY(int i) {
-        return height / 2 + 32 + (i / 8) * 16;
+        return height / 2 + 32 + (i / 8) * 16 - 1;
     }
 
     private void initDropSize() {
@@ -553,12 +558,42 @@ public class MenuScreen extends Screen {
             g.fill(x, y, x + 14, y + 14, 0xFF000000 | COLORS[i]);
             if (COLORS[i] == 0) g.centeredText(font, Component.literal("O"), x + 7, y + 3, 0xFFFFFFFF);
         }
-        previewBox(g, t, "Vorschau");
+        box(g, rightX(), height / 2 - 55, 152, 82, 0xA0000000, t.accent());
+        text(g, "Vorschau", rightX() + 7, height / 2 - 50, t.sub());
         if (!fx.on) {
-            g.centeredText(font, Component.literal("Effekt ist aus"), rightX() + 76, height / 2, t.sub());
-            return;
+            g.centeredText(font, Component.literal("Effekte sind aus"), rightX() + 76, height / 2 - 28, t.sub());
+        } else {
+            g.pose().pushMatrix();
+            g.pose().translate(rightX() + 76, height / 2f - 23);
+            g.pose().scale(0.55f, 0.55f);
+            drawEffectPreview(g, fx, 0, 0);
+            g.pose().popMatrix();
         }
-        drawEffectPreview(g, fx, rightX() + 76, height / 2 + 14);
+        drawActive(g, t, fx);
+    }
+
+    // Uebersicht der aktiven Effekte, hoechstens zwei Zeilen
+    private void drawActive(GuiGraphicsExtractor g, Theme t, Config.Fx fx) {
+        List<String> lines = new ArrayList<>();
+        String line = "Aktiv (" + fx.active.size() + "):";
+        int shown = 0;
+        for (int type : fx.active) {
+            String name = MaceEffects.TYPES[Math.floorMod(type, MaceEffects.TYPES.length)];
+            if (font.width(line + " " + name + ",") > 142) {
+                if (lines.size() == 1) break;
+                lines.add(line);
+                line = name + ",";
+            } else {
+                line += " " + name + ",";
+            }
+            shown++;
+        }
+        if (line.endsWith(",")) line = line.substring(0, line.length() - 1);
+        if (shown < fx.active.size()) line += " +" + (fx.active.size() - shown);
+        lines.add(line);
+        for (int i = 0; i < lines.size(); i++) {
+            text(g, lines.get(i), rightX() + 6, height / 2 + 6 + i * 10, t.text());
+        }
     }
 
     // Flache Nachbildung des Effekts

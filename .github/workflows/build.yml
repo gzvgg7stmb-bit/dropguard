@@ -25,7 +25,12 @@ jobs:
           for c in net.minecraft.client.renderer.ScreenEffectRenderer net.minecraft.client.renderer.ItemInHandRenderer; do
             javap -p -s -c -classpath "$CP" $c >> signaturen.txt 2>&1 || true
           done
-          for c in net.minecraft.client.player.LocalPlayer net.minecraft.client.multiplayer.MultiPlayerGameMode net.minecraft.client.gui.screens.inventory.AbstractContainerScreen; do
+          r=net.minecraft.client.renderer
+          s=net.minecraft.server.packs
+          for c in $r.entity.ItemEntityRenderer; do
+            javap -p -s -c -classpath "$CP" $c >> signaturen.txt 2>&1 || true
+          done
+          for c in $r.entity.state.ItemEntityRenderState $r.entity.state.ItemClusterRenderState $r.item.ItemModelResolver $r.entity.layers.EquipmentLayerRenderer $s.repository.PackRepository $s.repository.Pack $s.PackResources net.minecraft.client.Minecraft net.minecraft.client.Options; do
             javap -p -s -classpath "$CP" $c >> signaturen.txt 2>&1 || true
           done
       - uses: actions/upload-artifact@v4

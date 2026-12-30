@@ -10,7 +10,9 @@
     "HandItemMixin",
     "ItemStateMixin",
     "ItemEntityMixin",
-    "TotemPopMixin"
+    "TotemPopMixin",
+    "LayerAccessor",
+    "AvatarRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

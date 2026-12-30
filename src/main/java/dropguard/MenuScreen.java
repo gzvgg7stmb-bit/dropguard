@@ -27,9 +27,9 @@ public class MenuScreen extends Screen {
     private static final Page[] TILES = {
             Page.DROP, Page.LOOT, Page.EFFECTS, Page.ITEMS, Page.DROPSIZE, Page.TOTEM};
     private static final String[] NAMES = {
-            "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size"};
+            "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size", "Cosmetics"};
     private static final String[] INFOS = {
-            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau"};
+            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau", "H\u00fcte & Fl\u00fcgel"};
     private static final int[] COLORS = {
             0, 0xFFFFFF, 0xFF3B4E, 0xFF8A1F, 0xFFE03B, 0x5CFF6A, 0x2EE6D6, 0x3D8BFF,
             0x8A5CFF, 0xE07BFF, 0xFF6FB5, 0xB48CFF, 0x9FE8FF, 0x8B0000, 0x00A86B, 0x222222};
@@ -60,19 +60,20 @@ public class MenuScreen extends Screen {
     }
 
     private int tileH() {
-        return new int[]{54, 58, 62}[Math.floorMod(Config.INSTANCE.menuSize, 3)];
+        return new int[]{42, 46, 50}[Math.floorMod(Config.INSTANCE.menuSize, 3)];
     }
 
     private int tileX(int i) {
-        return width / 2 - (tileW() * 3 + 12) / 2 + (i % 3) * (tileW() + 6);
+        int column = i == 6 ? 1 : i % 3; // das siebte Feld sitzt mittig
+        return width / 2 - (tileW() * 3 + 12) / 2 + column * (tileW() + 6);
     }
 
     private int tileY(int i) {
-        return height / 2 - 70 + (i / 3) * (tileH() + 6);
+        return height / 2 - 72 + (i / 3) * (tileH() + 5);
     }
 
     private int footerY() {
-        return height / 2 + 66;
+        return height / 2 + 93;
     }
 
     private int footerX(int i) {
@@ -390,9 +391,10 @@ public class MenuScreen extends Screen {
             return true;
         }
         if (page == Page.MAIN) {
-            for (int i = 0; i < TILES.length; i++) {
+            for (int i = 0; i < NAMES.length; i++) {
                 if (inside(mx, my, tileX(i), tileY(i), tileW(), tileH())) {
-                    open(TILES[i]);
+                    if (i == TILES.length) minecraft.gui.setScreen(new CosmeticScreen());
+                    else open(TILES[i]);
                     return true;
                 }
             }
@@ -476,7 +478,8 @@ public class MenuScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         Theme t = Theme.current();
-        background(g, t, width / 2 - 162, height / 2 - 112, width / 2 + 162, height / 2 + 92);
+        background(g, t, width / 2 - 162, height / 2 - 112, width / 2 + 162,
+                height / 2 + (page == Page.MAIN ? 116 : 92));
         super.extractRenderState(g, mouseX, mouseY, delta);
 
         if (page == Page.MAIN) {
@@ -689,14 +692,14 @@ public class MenuScreen extends Screen {
     }
 
     private void drawMain(GuiGraphicsExtractor g, Theme t, int mouseX, int mouseY) {
-        for (int i = 0; i < TILES.length; i++) {
+        for (int i = 0; i < NAMES.length; i++) {
             int x = tileX(i), y = tileY(i), w = tileW(), h = tileH();
             boolean hover = inside(mouseX, mouseY, x, y, w, h);
             if (hover) y -= 2; // Kachel hebt sich an
             box(g, x, y, w, h, hover ? t.hover() : t.tile(), hover ? t.text() : t.accent());
             g.pose().pushMatrix();
-            g.pose().translate(x + w / 2f - 16, y + 4);
-            g.pose().scale(2f, 2f);
+            g.pose().translate(x + w / 2f - 12, y + 3);
+            g.pose().scale(1.5f, 1.5f);
             icon(g, i, 0, 0);
             g.pose().popMatrix();
             boolean info = h >= 58;
@@ -738,7 +741,8 @@ public class MenuScreen extends Screen {
             g.pose().popMatrix();
             return;
         }
-        Item[] items = {Items.AIR, Items.DIAMOND_SWORD, Items.MACE, Items.PAINTING, Items.EMERALD, Items.TOTEM_OF_UNDYING};
+        Item[] items = {Items.AIR, Items.DIAMOND_SWORD, Items.MACE, Items.PAINTING, Items.EMERALD, Items.TOTEM_OF_UNDYING,
+                Items.GOLDEN_HELMET};
         g.item(new ItemStack(items[index]), x, y);
     }
 

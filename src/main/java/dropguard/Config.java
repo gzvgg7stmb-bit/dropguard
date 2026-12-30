@@ -45,6 +45,8 @@ public class Config {
     public java.util.Map<String, Integer> dropScale = new java.util.HashMap<>();  // Prozent
     public java.util.Map<String, String> packChoice = new java.util.HashMap<>();
 
+    public java.util.Set<String> equipped = new java.util.HashSet<>();  // Cosmetics
+
     public static Fx defaultMace() {
         Fx fx = new Fx();
         fx.active.add(0);  // Schockwelle

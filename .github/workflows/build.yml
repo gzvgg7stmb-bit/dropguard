@@ -17,3 +17,19 @@ jobs:
         with:
           name: dropguard-jar
           path: build/libs/*.jar
+      - name: Signaturen auslesen
+        if: always()
+        run: |
+          CP=$(find "$HOME/.gradle" "$PWD/.gradle" -name '*minecraft*.jar' 2>/dev/null | tr '\n' ':')
+          echo "$CP" > signaturen.txt
+          for c in net.minecraft.client.renderer.ScreenEffectRenderer net.minecraft.client.renderer.ItemInHandRenderer; do
+            javap -p -s -c -classpath "$CP" $c >> signaturen.txt 2>&1 || true
+          done
+          for c in net.minecraft.client.player.LocalPlayer net.minecraft.client.multiplayer.MultiPlayerGameMode net.minecraft.client.gui.screens.inventory.AbstractContainerScreen; do
+            javap -p -s -classpath "$CP" $c >> signaturen.txt 2>&1 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signaturen
+          path: signaturen.txt

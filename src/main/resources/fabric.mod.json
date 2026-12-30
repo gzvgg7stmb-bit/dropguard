@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "dropguard",
-  "version": "1.0.0",
-  "name": "Drop Guard",
+  "version": "1.1.0",
+  "name": "Spezii Essentials",
   "description": "Item-Schutz, Mace-Effekte und Totem-Groesse",
   "environment": "client",
   "entrypoints": { "client": ["dropguard.DropGuard"] },

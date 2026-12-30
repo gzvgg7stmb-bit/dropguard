@@ -33,7 +33,15 @@ public class Config {
     public int theme = 0;
     public int menuSize = 1;
 
-    private static String id(ItemStack stack) {
+    public java.util.Map<String, Integer> dropScale = new java.util.HashMap<>();  // Prozent
+    public java.util.Map<String, String> packChoice = new java.util.HashMap<>();
+
+    public static float dropFactor(ItemStack stack) {
+        if (!INSTANCE.enabled || stack.isEmpty()) return 1f;
+        return INSTANCE.dropScale.getOrDefault(id(stack), 100) / 100f;
+    }
+
+    public static String id(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 

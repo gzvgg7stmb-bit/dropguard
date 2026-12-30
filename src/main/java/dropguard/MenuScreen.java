@@ -3,29 +3,38 @@ package dropguard;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
 public class MenuScreen extends Screen {
-    private enum Page { MAIN, DROP, LOOT, EFFECTS, ITEMS, DROPSIZE, TOTEM }
+    private enum Page { MAIN, DROP, LOOT, EFFECTS, ITEMS, DROPSIZE, TOTEM, PACKS }
 
     private static final Page[] TILES = {
             Page.DROP, Page.LOOT, Page.EFFECTS, Page.ITEMS, Page.DROPSIZE, Page.TOTEM};
     private static final String[] NAMES = {
             "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size"};
     private static final String[] INFOS = {
-            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Gr\u00f6\u00dfe in Hand", "Kommt bald", "mit Vorschau"};
+            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau"};
 
     private Page page = Page.MAIN;
     private long previewStart = -10000;
+    private String query = "";
+    private Item selected;
+    private String message = "";
 
     public MenuScreen() {
         super(Component.literal("Spezii Essentials"));
@@ -80,6 +89,11 @@ public class MenuScreen extends Screen {
             case ITEMS -> {
                 slider(x, y, "Items in der Hand", c.handSize, v -> c.handSize = v);
                 slider(x, y + 24, "Totem in der Hand", c.totemHeld, v -> c.totemHeld = v);
+                addRenderableWidget(Button.builder(Component.literal("Resource Packs mischen"), b -> {
+                    page = Page.PACKS;
+                    message = "";
+                    rebuildWidgets();
+                }).bounds(x, y + 54, 200, 20).build());
             }
             case TOTEM -> {
                 slider(x, y, "Totem beim Poppen", c.totemPop, v -> c.totemPop = v);
@@ -97,12 +111,107 @@ public class MenuScreen extends Screen {
                     addRenderableWidget(button);
                 }
             }
+            case DROPSIZE -> initDropSize(y);
+            case PACKS -> initPacks(y);
             default -> {
             }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Zur\u00fcck"), b -> onClose())
                 .bounds(x, height / 2 + 66, 200, 20).build());
+    }
+
+    private void initDropSize(int y) {
+        Config c = Config.INSTANCE;
+        EditBox box = new EditBox(font, width / 2 - 100, height / 2 - 74, 200, 16, Component.literal("Suche"));
+        box.setValue(query);
+        box.setResponder(text -> query = text);
+        addRenderableWidget(box);
+        setInitialFocus(box);
+        if (selected == null) return;
+        String key = Config.id(new ItemStack(selected));
+        slider(width / 2 - 100, height / 2 + 36, "Gr\u00f6\u00dfe am Boden", c.dropScale.getOrDefault(key, 100), 50, 500, v -> {
+            if (v == 100) c.dropScale.remove(key);
+            else c.dropScale.put(key, v);
+        });
+    }
+
+    // Suchergebnisse, ohne Suche: eingestellte, beliebte und eigene Items
+    private List<Item> results() {
+        Set<Item> found = new LinkedHashSet<>();
+        String q = query.toLowerCase(Locale.ROOT).trim();
+        if (q.isEmpty()) {
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (Config.INSTANCE.dropScale.containsKey(Config.id(new ItemStack(item)))) found.add(item);
+            }
+            found.addAll(List.of(Items.ELYTRA, Items.MACE, Items.TOTEM_OF_UNDYING, Items.NETHERITE_SWORD,
+                    Items.NETHERITE_CHESTPLATE, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.END_CRYSTAL,
+                    Items.DIAMOND));
+            if (minecraft.player != null) {
+                for (int i = 0; i < 36; i++) {
+                    ItemStack stack = minecraft.player.getInventory().getItem(i);
+                    if (!stack.isEmpty()) found.add(stack.getItem());
+                }
+            }
+        } else {
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (item == Items.AIR) continue;
+                ItemStack stack = new ItemStack(item);
+                if (Config.id(stack).contains(q)
+                        || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)) {
+                    found.add(item);
+                }
+                if (found.size() >= 27) break;
+            }
+        }
+        return found.stream().limit(27).toList();
+    }
+
+    private int gridX(int i) {
+        return width / 2 - 99 + (i % 9) * 22;
+    }
+
+    private int gridY(int i) {
+        return height / 2 - 53 + (i / 9) * 22;
+    }
+
+    private void drawDropSize(GuiGraphicsExtractor g, Theme t, int mouseX, int mouseY) {
+        List<Item> list = results();
+        for (int i = 0; i < list.size(); i++) {
+            int x = gridX(i), y = gridY(i);
+            boolean marked = list.get(i) == selected || inside(mouseX, mouseY, x, y, 20, 20);
+            g.fill(x, y, x + 20, y + 20, marked ? t.hover() : t.tile());
+            if (list.get(i) == selected) frame(g, x, y, 20, 20, t.accent());
+            g.item(new ItemStack(list.get(i)), x + 2, y + 2);
+        }
+        Component label = selected == null ? Component.literal("Item suchen und anklicken")
+                : new ItemStack(selected).getHoverName();
+        g.centeredText(font, label, width / 2, height / 2 + 20, t.sub());
+    }
+
+    private void initPacks(int y) {
+        List<String> packs = PackMixer.listPacks();
+        for (int i = 0; i < PackMixer.CATEGORIES.length; i++) {
+            String key = PackMixer.CATEGORIES[i].label();
+            int x = width / 2 - 154 + (i % 2) * 156;
+            Button button = Button.builder(packLabel(key), b -> {
+                int next = packs.indexOf(Config.INSTANCE.packChoice.get(key)) + 1;
+                if (next >= packs.size()) Config.INSTANCE.packChoice.remove(key);
+                else Config.INSTANCE.packChoice.put(key, packs.get(next));
+                b.setMessage(packLabel(key));
+            }).bounds(x, y + (i / 2) * 22, 152, 20).build();
+            addRenderableWidget(button);
+        }
+        addRenderableWidget(Button.builder(Component.literal("Anwenden"), b -> message = PackMixer.apply())
+                .bounds(width / 2 + 2, y + 88, 152, 20).build());
+        if (packs.isEmpty()) message = "Keine Packs im resourcepacks-Ordner.";
+    }
+
+    private static Component packLabel(String key) {
+        String pack = Config.INSTANCE.packChoice.getOrDefault(key, "Standard").replace(".zip", "")
+                .replaceAll("\u00a7.", "");
+        String text = key + ": " + pack;
+        return Component.literal(text.length() > 26 ? text.substring(0, 25) + "." : text);
     }
 
     private int slotX(int i) {
@@ -139,6 +248,16 @@ public class MenuScreen extends Screen {
                 return true;
             }
         }
+        if (page == Page.DROPSIZE && event.button() == 0) {
+            List<Item> list = results();
+            for (int i = 0; i < list.size(); i++) {
+                if (inside(event.x(), event.y(), gridX(i), gridY(i), 20, 20)) {
+                    selected = list.get(i);
+                    rebuildWidgets();
+                    return true;
+                }
+            }
+        }
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -159,7 +278,8 @@ public class MenuScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
 
         // Titel doppelt so gross
-        String heading = page == Page.MAIN ? "Spezii Essentials" : NAMES[page.ordinal() - 1];
+        String heading = page == Page.MAIN ? "Spezii Essentials"
+                : page == Page.PACKS ? "Packs mischen" : NAMES[page.ordinal() - 1];
         g.pose().pushMatrix();
         g.pose().translate(width / 2f, height / 2f - 104);
         g.pose().scale(2f, 2f);
@@ -169,9 +289,9 @@ public class MenuScreen extends Screen {
         switch (page) {
             case MAIN -> drawMain(g, t, mouseX, mouseY);
             case DROP -> drawInventory(g, t);
-            case LOOT, DROPSIZE -> g.centeredText(font, Component.literal("Dieses Modul kommt bald."),
-                    width / 2, height / 2 - 10, t.sub());
-            case ITEMS -> g.centeredText(font, Component.literal("Resource Packs mischen kommt bald."),
+            case DROPSIZE -> drawDropSize(g, t, mouseX, mouseY);
+            case PACKS -> g.centeredText(font, Component.literal(message), width / 2, height / 2 + 52, t.sub());
+            case LOOT -> g.centeredText(font, Component.literal("Dieses Modul kommt bald."),
                     width / 2, height / 2 - 10, t.sub());
             case TOTEM -> drawPreview(g);
             default -> {
@@ -296,12 +416,15 @@ public class MenuScreen extends Screen {
         return Component.literal(name + ": " + (on ? "AN" : "AUS"));
     }
 
-    // Bereich 10% bis 200%
     private void slider(int x, int y, String name, int start, IntConsumer set) {
+        slider(x, y, name, start, 10, 200, set);
+    }
+
+    private void slider(int x, int y, String name, int start, int min, int max, IntConsumer set) {
         addRenderableWidget(new AbstractSliderButton(x, y, 200, 20,
-                Component.literal(name + ": " + start + "%"), (start - 10) / 190.0) {
+                Component.literal(name + ": " + start + "%"), (start - min) / (double) (max - min)) {
             private int percent() {
-                return 10 + (int) Math.round(value * 190);
+                return min + (int) Math.round(value * (max - min));
             }
 
             @Override

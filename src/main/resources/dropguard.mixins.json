@@ -2,6 +2,16 @@
   "required": true,
   "package": "dropguard.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["LocalPlayerMixin", "GameModeMixin", "ContainerScreenMixin", "ScreenEffectMixin", "HandItemMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "LocalPlayerMixin",
+    "GameModeMixin",
+    "ContainerScreenMixin",
+    "ScreenEffectMixin",
+    "HandItemMixin",
+    "ItemStateMixin",
+    "ItemEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(ScreenEffectRenderer.class)
 public class ScreenEffectMixin {
     private static float factor() {
-        return Config.INSTANCE.enabled ? Config.INSTANCE.totemPop / 100f : 1f;
+        return Config.INSTANCE.enabled && Config.INSTANCE.totemEnabled ? Config.INSTANCE.totemPop / 100f : 1f;
     }
 
     private static final String METHOD = "renderItemActivationAnimation";

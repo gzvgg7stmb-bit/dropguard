@@ -15,20 +15,27 @@ public class Config {
     public static Config INSTANCE = load();
 
     public Set<String> locked = new HashSet<>();
-    public boolean shockwave = true;
-    public boolean sparks = false;
-    public boolean flames = false;
-    public boolean explosion = false;
+    /** Einstellungen fuer einen Effekt. */
+    public static class Fx {
+        public boolean on = true;
+        public int type = 0;
+        public int size = 100;
+        public int density = 100;
+        public int speed = 100;
+        public int color = 0;  // 0 = Originalfarbe, sonst 0xRRGGBB
+    }
+
+    public Fx mace = new Fx();
+    public Fx kill = new Fx();
+    public Fx pop = new Fx();
+    public boolean killPlayers = true;
+    public boolean killMobs = true;
+    public boolean dropProtect = true;
+    public boolean totemEnabled = true;
     public int totemHeld = 100;  // Prozent
     public int totemPop = 100;   // Prozent
 
     public int handSize = 100;   // Prozent
-    public boolean killEffect = false;
-    public boolean stars = false;
-    public boolean hearts = false;
-    public boolean sonic = false;
-    public boolean totemSparks = false;
-    public boolean killFirework = false;
     public boolean enabled = true;
     public int theme = 0;
     public int menuSize = 1;
@@ -46,7 +53,7 @@ public class Config {
     }
 
     public static boolean isLocked(ItemStack stack) {
-        return INSTANCE.enabled && !stack.isEmpty() && INSTANCE.locked.contains(id(stack));
+        return INSTANCE.enabled && INSTANCE.dropProtect && !stack.isEmpty() && INSTANCE.locked.contains(id(stack));
     }
 
     public static void toggleLock(ItemStack stack) {

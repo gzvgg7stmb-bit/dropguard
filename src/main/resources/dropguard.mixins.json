@@ -9,7 +9,8 @@
     "ScreenEffectMixin",
     "HandItemMixin",
     "ItemStateMixin",
-    "ItemEntityMixin"
+    "ItemEntityMixin",
+    "TotemPopMixin"
   ],
   "injectors": {
     "defaultRequire": 1

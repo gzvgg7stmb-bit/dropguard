@@ -26,13 +26,14 @@ jobs:
             javap -p -s -c -classpath "$CP" $c >> signaturen.txt 2>&1 || true
           done
           r=net.minecraft.client.renderer
-          s=net.minecraft.server.packs
-          for c in $r.entity.ItemEntityRenderer; do
-            javap -p -s -c -classpath "$CP" $c >> signaturen.txt 2>&1 || true
-          done
-          for c in $r.entity.state.ItemEntityRenderState $r.entity.state.ItemClusterRenderState $r.item.ItemModelResolver $r.entity.layers.EquipmentLayerRenderer $s.repository.PackRepository $s.repository.Pack $s.PackResources net.minecraft.client.Minecraft net.minecraft.client.Options; do
+          m=net.minecraft.client.model
+          for c in $r.entity.player.AvatarRenderer $r.entity.LivingEntityRenderer $r.entity.layers.RenderLayer $r.entity.layers.CapeLayer $r.entity.state.AvatarRenderState $m.player.PlayerModel $m.HumanoidModel $m.geom.ModelPart $r.SubmitNodeCollector $r.OrderedSubmitNodeCollector $r.rendertype.RenderTypes com.mojang.blaze3d.vertex.VertexConsumer; do
+            echo "=== $c" >> signaturen.txt
             javap -p -s -classpath "$CP" $c >> signaturen.txt 2>&1 || true
           done
+          javap -p -s -c -classpath "$CP" $r.entity.layers.CapeLayer >> signaturen.txt 2>&1 || true
+          echo "=== Klassenliste" >> signaturen.txt
+          for j in $(echo "$CP" | tr ':' ' '); do unzip -Z1 "$j" 2>/dev/null; done | grep -E 'RenderType|SubmitNode|RenderLayer|AvatarRenderer|PlayerModel' | sort -u >> signaturen.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

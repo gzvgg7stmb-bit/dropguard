@@ -85,7 +85,7 @@ public class PackMixer {
         TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Path dir : sourceDirs()) {
             try (Stream<Path> files = Files.list(dir)) {
-                files.filter(p -> !p.getFileName().toString().equals(NAME))
+                files.filter(p -> !p.getFileName().toString().startsWith("Spezii-"))
                         .filter(p -> Files.isDirectory(p) || p.getFileName().toString().endsWith(".zip"))
                         .forEach(p -> names.add(p.getFileName().toString()));
             } catch (IOException e) {

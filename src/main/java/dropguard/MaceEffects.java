@@ -19,7 +19,9 @@ public class MaceEffects {
     public static final String[] TYPES = {
             "Schockwelle", "Funken", "Flammen", "Explosion", "Sternenregen", "Herzen", "Spirale", "Feuerwerk",
             "Schneesturm", "Noten", "Enderportal", "Blitzs\u00e4ule", "Kirschbl\u00fcten", "Schallwelle",
-            "Seelen", "Lavaspritzer", "Tornado", "Verzauberung", "Tinte", "Leuchtstaub"};
+            "Seelen", "Lavaspritzer", "Tornado", "Verzauberung", "Tinte", "Leuchtstaub",
+            "Gl\u00fccksfunken", "Zornwolken", "Kritisch", "Magietreffer", "Herzsplitter", "Schwerthiebe",
+            "Rauchs\u00e4ule", "Meeresruf", "Wachsglanz", "Kupferfunken", "Sculk-Seelen", "Konfetti"};
 
     private static final class Wave {
         final Level level;
@@ -93,7 +95,27 @@ public class MaceEffects {
                 }
                 case 17 -> add(level, fx, ParticleTypes.ENCHANT, x, y + 2, z, vx * 4, vy * 4, vz * 4);
                 case 18 -> add(level, fx, ParticleTypes.SQUID_INK, x, y + 1, z, vx, vy, vz);
-                default -> add(level, fx, ParticleTypes.GLOW, x + vx * 4, y + 1 + vy * 3, z + vz * 4, 0, 0, 0);
+                case 19 -> add(level, fx, ParticleTypes.GLOW, x + vx * 4, y + 1 + vy * 3, z + vz * 4, 0, 0, 0);
+                case 20 -> add(level, fx, ParticleTypes.HAPPY_VILLAGER, x + vx * 4, y + 1 + vy * 3, z + vz * 4, 0, 0, 0);
+                case 21 -> add(level, fx, ParticleTypes.ANGRY_VILLAGER, x + vx * 4, y + 1 + Math.random() * size,
+                        z + vz * 4, 0, 0, 0);
+                case 22 -> add(level, fx, ParticleTypes.CRIT, x, y + 1, z, vx * 4, vy * 4, vz * 4);
+                case 23 -> add(level, fx, ParticleTypes.ENCHANTED_HIT, x, y + 1, z, vx * 4, vy * 4, vz * 4);
+                case 24 -> add(level, fx, ParticleTypes.DAMAGE_INDICATOR, x, y + 1, z, vx, vy, vz);
+                case 25 -> {
+                    if (i % 4 == 0) add(level, fx, ParticleTypes.SWEEP_ATTACK, x + vx * 5, y + 1 + vy * 2,
+                            z + vz * 5, 0, 0, 0);
+                }
+                case 26 -> add(level, fx, ParticleTypes.CAMPFIRE_COSY_SMOKE, x + vx, y + 0.3, z + vz, 0,
+                        0.08 * speed, 0);
+                case 27 -> add(level, fx, ParticleTypes.NAUTILUS, x, y + 2, z, vx * 4, vy * 4, vz * 4);
+                case 28 -> add(level, fx, ParticleTypes.WAX_ON, x + vx * 3, y + 1 + vy * 3, z + vz * 3,
+                        vx * 20, vy * 20, vz * 20);
+                case 29 -> add(level, fx, ParticleTypes.SCRAPE, x + vx * 3, y + 1 + vy * 3, z + vz * 3,
+                        vx * 20, vy * 20, vz * 20);
+                case 30 -> add(level, fx, ParticleTypes.SCULK_SOUL, x + vx * 2, y + 0.3, z + vz * 2, 0,
+                        0.08 * speed, 0);
+                default -> add(level, fx, ParticleTypes.COMPOSTER, x + vx * 5, y + 1 + vy * 4, z + vz * 5, 0, 0, 0);
             }
         }
     }

@@ -130,6 +130,7 @@ public class MenuScreen extends Screen {
                 slider(l, y - 60, 148, "Items in Hand", 10, 200, () -> c.handSize, v -> c.handSize = v);
                 slider(l, y - 40, 148, "Totem in Hand", 10, 200, () -> c.totemHeld, v -> c.totemHeld = v);
                 button(l, y - 16, 148, 18, "Resource Packs mischen", () -> open(Page.PACKS));
+                button(l, y + 6, 148, 18, "Items selbst pixeln", () -> minecraft.gui.setScreen(new PixelScreen()));
             }
             case TOTEM -> {
                 toggle(l, y - 60, 148, "Totem Pop", () -> c.totemEnabled, () -> c.totemEnabled = !c.totemEnabled);
@@ -568,9 +569,12 @@ public class MenuScreen extends Screen {
         int count = Math.max(6, 36 * fx.density / 100);
         int[] defaults = {0xFFFFFF, 0x9FE8FF, 0xFF8A1F, 0xFFD27F, 0xF4E9FF, 0xFF3B6E, 0x2EE6D6, 0xFFE03B,
                 0xEAF6FF, 0x5CFF6A, 0xB04CFF, 0x7FD8FF, 0xFFB7D5, 0x3DE0E0, 0x6FD6E8, 0xFF6A00,
-                0xD8D8D8, 0xC9B6EC, 0x303048, 0x6CFFD2};
+                0xD8D8D8, 0xC9B6EC, 0x303048, 0x6CFFD2,
+                0x5CFF6A, 0x9A9AA8, 0xFFE9A0, 0x8FD0FF, 0xB00020, 0xFFFFFF, 0x8A8A8A, 0x4FE3FF,
+                0xFFB02E, 0x6FE0B0, 0x1FB8C9, 0x8CFF66};
         // Bewegungsart der Vorschau je Effekt
-        int[] styles = {0, 1, 2, 3, 1, 5, 6, 7, 7, 5, 1, 2, 5, 0, 2, 7, 6, 1, 3, 5};
+        int[] styles = {0, 1, 2, 3, 1, 5, 6, 7, 7, 5, 1, 2, 5, 0, 2, 7, 6, 1, 3, 5,
+                5, 5, 1, 1, 7, 3, 2, 1, 1, 1, 2, 5};
         int type = Math.floorMod(fx.type, defaults.length);
         int color = 0xFF000000 | (fx.color == 0 ? defaults[type] : fx.color);
         for (int i = 0; i < count; i++) {
@@ -677,7 +681,7 @@ public class MenuScreen extends Screen {
     }
 
     // Klobige Kachel mit abgerundeten Pixel-Ecken und Schatten
-    private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
+    static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
         g.fill(x + 2, y + h, x + w - 1, y + h + 3, 0x70000000);
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
         g.fill(x + 3, y, x + w - 3, y + 2, edge);

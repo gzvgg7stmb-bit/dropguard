@@ -19,8 +19,9 @@ public class HandItemMixin {
     private void dropguard$push(LivingEntity entity, ItemStack stack, ItemDisplayContext context, PoseStack pose,
                                 SubmitNodeCollector collector, int light, CallbackInfo ci) {
         pose.pushPose();
-        if (context.firstPerson() && stack.is(Items.TOTEM_OF_UNDYING)) {
-            float s = Config.INSTANCE.totemHeld / 100f;
+        if (Config.INSTANCE.enabled && context.firstPerson()) {
+            float s = Config.INSTANCE.handSize / 100f;
+            if (stack.is(Items.TOTEM_OF_UNDYING)) s *= Config.INSTANCE.totemHeld / 100f;
             pose.scale(s, s, s);
         }
     }

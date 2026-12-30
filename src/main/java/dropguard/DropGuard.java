@@ -24,7 +24,10 @@ public class DropGuard implements ClientModInitializer {
         });
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (level.isClientSide() && player.getMainHandItem().is(Items.MACE)) MaceEffects.hit(level, entity);
+            if (level.isClientSide() && Config.INSTANCE.enabled) {
+                if (player.getMainHandItem().is(Items.MACE)) MaceEffects.hit(level, entity);
+                MaceEffects.watch(entity);
+            }
             return InteractionResult.PASS;
         });
 

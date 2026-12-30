@@ -22,12 +22,23 @@ public class Config {
     public int totemHeld = 100;  // Prozent
     public int totemPop = 100;   // Prozent
 
+    public int handSize = 100;   // Prozent
+    public boolean killEffect = false;
+    public boolean stars = false;
+    public boolean hearts = false;
+    public boolean sonic = false;
+    public boolean totemSparks = false;
+    public boolean killFirework = false;
+    public boolean enabled = true;
+    public int theme = 0;
+    public int menuSize = 1;
+
     private static String id(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
     public static boolean isLocked(ItemStack stack) {
-        return !stack.isEmpty() && INSTANCE.locked.contains(id(stack));
+        return INSTANCE.enabled && !stack.isEmpty() && INSTANCE.locked.contains(id(stack));
     }
 
     public static void toggleLock(ItemStack stack) {

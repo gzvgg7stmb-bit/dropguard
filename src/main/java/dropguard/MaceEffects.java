@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -37,15 +38,55 @@ public class MaceEffects {
             if (!level.getBlockState(pos).isAir()) WAVES.add(new Wave(level, x, pos.getY() + 1.05, z));
         }
         if (c.explosion) level.addParticle(ParticleTypes.EXPLOSION, x, y + 1, z, 0, 0, 0);
+        if (c.sonic) level.addParticle(ParticleTypes.SONIC_BOOM, x, y + 1, z, 0, 0, 0);
         for (int i = 0; i < 40; i++) {
             double a = Math.random() * Math.PI * 2;
             double vx = Math.cos(a) * 0.3, vz = Math.sin(a) * 0.3;
+            if (c.stars) level.addParticle(ParticleTypes.END_ROD, x, y + 1, z, vx, Math.random() * 0.4, vz);
+            if (c.totemSparks) level.addParticle(ParticleTypes.TOTEM_OF_UNDYING, x, y + 1, z, vx, Math.random() * 0.6, vz);
+            if (c.hearts && i < 8) level.addParticle(ParticleTypes.HEART, x + vx * 3, y + 1 + Math.random(), z + vz * 3, 0, 0, 0);
             if (c.sparks) level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y + 1, z, vx * 3, Math.random() - 0.3, vz * 3);
             if (c.flames) level.addParticle(ParticleTypes.FLAME, x, y + 0.5, z, vx, Math.random() * 0.2, vz);
         }
     }
 
+    private static LivingEntity watched;
+    private static int watchTicks;
+
+    // Merkt sich das zuletzt getroffene Ziel fuer den Kill-Effekt
+    public static void watch(Entity target) {
+        if (target instanceof LivingEntity living) {
+            watched = living;
+            watchTicks = 40;
+        }
+    }
+
+    private static void tickKill() {
+        if (watched == null) return;
+        if (watched.isDeadOrDying()) {
+            if (Config.INSTANCE.enabled && Config.INSTANCE.killEffect) {
+                for (int i = 0; i < 60; i++) {
+                    double a = i * 0.4;
+                    watched.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME,
+                            watched.getX() + Math.cos(a) * 0.7, watched.getY() + i * 0.05,
+                            watched.getZ() + Math.sin(a) * 0.7, 0, 0.03, 0);
+                }
+            }
+            if (Config.INSTANCE.enabled && Config.INSTANCE.killFirework) {
+                for (int i = 0; i < 80; i++) {
+                    watched.level().addParticle(ParticleTypes.FIREWORK, watched.getX(), watched.getY() + 1.5,
+                            watched.getZ(), (Math.random() - 0.5) * 0.6, (Math.random() - 0.3) * 0.6,
+                            (Math.random() - 0.5) * 0.6);
+                }
+            }
+            watched = null;
+        } else if (--watchTicks <= 0) {
+            watched = null;
+        }
+    }
+
     public static void tick(Level current) {
+        tickKill();
         WAVES.removeIf(w -> w.level != current || w.age >= 12);
         for (Wave w : WAVES) {
             w.age++;

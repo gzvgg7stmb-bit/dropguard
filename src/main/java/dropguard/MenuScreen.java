@@ -411,6 +411,19 @@ public class MenuScreen extends Screen {
         g.fill(x + w - 3, y + h - 3, x + w - 1, y + h - 1, edge);
     }
 
+    private void icon(GuiGraphicsExtractor g, int index, int x, int y) {
+        if (index == 0) { // eigenes rotes Schloss
+            g.pose().pushMatrix();
+            g.pose().translate(x + 1, y - 1);
+            g.pose().scale(2f, 2f);
+            LockIcon.draw(g, 0, 0);
+            g.pose().popMatrix();
+            return;
+        }
+        Item[] items = {Items.AIR, Items.DIAMOND_SWORD, Items.MACE, Items.PAINTING, Items.EMERALD, Items.TOTEM_OF_UNDYING};
+        g.item(new ItemStack(items[index]), x, y);
+    }
+
     private void drawInventory(GuiGraphicsExtractor g, Theme t) {
         g.centeredText(font, Component.literal("Item anklicken zum Sperren"), width / 2, height / 2 - 70, t.sub());
         if (minecraft.player == null) return;

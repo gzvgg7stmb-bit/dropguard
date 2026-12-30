@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "dropguard",
+  "version": "1.0.0",
+  "name": "Drop Guard",
+  "description": "Item-Schutz, Mace-Effekte und Totem-Groesse",
+  "environment": "client",
+  "entrypoints": { "client": ["dropguard.DropGuard"] },
+  "mixins": ["dropguard.mixins.json"],
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "~26.2", "fabric-api": "*", "java": ">=25" }
+}

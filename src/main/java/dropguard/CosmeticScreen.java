@@ -10,11 +10,15 @@ import java.util.List;
 /** Auswahl der Cosmetics: je Platz (Kopf, Ruecken, ...) eines gleichzeitig. */
 public class CosmeticScreen extends Screen {
     private static final int PER_PAGE = 12;
-    private int slot = 0;
+    private int slot;
     private int page = 0;
+    private boolean turning = true;
+    private float angle = 0.5f;
+    private long last = System.currentTimeMillis();
 
-    public CosmeticScreen() {
+    public CosmeticScreen(int slot) {
         super(Component.literal("Spezii Cosmetics"));
+        this.slot = slot;
     }
 
     private List<Cosmetics.Cosmetic> list() {
@@ -30,7 +34,7 @@ public class CosmeticScreen extends Screen {
     }
 
     private int entryX(int i) {
-        return width / 2 - 154 + (i % 2) * 156;
+        return width / 2 - 156 + (i % 2) * 108;
     }
 
     private int entryY(int i) {
@@ -53,28 +57,31 @@ public class CosmeticScreen extends Screen {
         g.centeredText(font, Component.literal("Cosmetics  (F5 im Spiel zum Ansehen)"), cx, cy - 106, t.accent());
 
         for (int i = 0; i < Cosmetics.SLOTS.length; i++) {
-            button(g, t, mouseX, mouseY, cx - 154 + i * 78, cy - 90, 74, Cosmetics.SLOTS[i], i == slot);
+            button(g, t, mouseX, mouseY, cx - 154 + i * 62, cy - 90, 60, Cosmetics.SLOTS[i], i == slot);
         }
         List<Cosmetics.Cosmetic> entries = list();
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < entries.size(); i++) {
             Cosmetics.Cosmetic cos = entries.get(page * PER_PAGE + i);
             int x = entryX(i), y = entryY(i);
             boolean on = Config.INSTANCE.equipped.contains(cos.id());
-            boolean hover = inside(mouseX, mouseY, x, y, 152, 18);
+            boolean hover = inside(mouseX, mouseY, x, y, 104, 18);
             int rarity = Cosmetics.RARITY_COLORS[cos.rarity()];
-            MenuScreen.box(g, x, y, 152, 18, hover || on ? t.hover() : t.tile(), on ? 0xFF5CFF6A : rarity);
-            // Farbmuster
-            g.fill(x + 6, y + 5, x + 14, y + 13, cos.color() < 0 ? 0xFFFF6FB5 : 0xFF000000 | cos.color());
-            g.fill(x + 10, y + 9, x + 14, y + 13, 0xFF000000 | cos.accent());
-            g.centeredText(font, Component.literal(cos.name()), x + 82, y + 5, on ? 0xFF5CFF6A : t.text());
+            MenuScreen.box(g, x, y, 104, 18, hover || on ? t.hover() : t.tile(), on ? 0xFF5CFF6A : rarity);
+            g.fill(x + 3, y + 4, x + 5, y + 14, cos.color() < 0 ? 0xFFFF6FB5 : 0xFF000000 | cos.color());
+            g.centeredText(font, Component.literal(cos.name()), x + 54, y + 5, on ? 0xFF5CFF6A : t.text());
         }
+        preview(g, t, mouseX, mouseY, entries);
         // Infozeile zum Eintrag unter der Maus
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < entries.size(); i++) {
             Cosmetics.Cosmetic cos = entries.get(page * PER_PAGE + i);
-            if (inside(mouseX, mouseY, entryX(i), entryY(i), 152, 18)) {
-                g.centeredText(font, Component.literal(Cosmetics.RARITIES[cos.rarity()]), cx, cy + 66,
+            if (inside(mouseX, mouseY, entryX(i), entryY(i), 104, 18)) {
+                g.centeredText(font, Component.literal(Cosmetics.RARITIES[cos.rarity()]), cx - 110, cy + 66,
                         Cosmetics.RARITY_COLORS[cos.rarity()]);
             }
+        }
+        if (slot == 4) {
+            button(g, t, mouseX, mouseY, cx - 60, cy + 61, 120,
+                    "Tier mit Hut: " + (Config.INSTANCE.petHat ? "AN" : "AUS"), Config.INSTANCE.petHat);
         }
         button(g, t, mouseX, mouseY, cx - 154, cy + 80, 60, "Zur\u00fcck", false);
         button(g, t, mouseX, mouseY, cx - 58, cy + 80, 20, "<", false);
@@ -83,21 +90,50 @@ public class CosmeticScreen extends Screen {
         button(g, t, mouseX, mouseY, cx + 76, cy + 80, 78, "Alle ablegen", false);
     }
 
+    // Ausgeruestetes plus das Teil unter der Maus (zum Anprobieren)
+    private void preview(GuiGraphicsExtractor g, Theme t, int mouseX, int mouseY, List<Cosmetics.Cosmetic> entries) {
+        Cosmetics.Cosmetic hovered = null;
+        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < entries.size(); i++) {
+            if (inside(mouseX, mouseY, entryX(i), entryY(i), 104, 18)) hovered = entries.get(page * PER_PAGE + i);
+        }
+        List<Cosmetics.Cosmetic> worn = new java.util.ArrayList<>();
+        for (Cosmetics.Cosmetic cos : Cosmetics.ALL) {
+            boolean replaced = hovered != null && cos.slot() == hovered.slot();
+            if (!replaced && Config.INSTANCE.equipped.contains(cos.id())) worn.add(cos);
+        }
+        if (hovered != null) worn.add(hovered);
+        long now = System.currentTimeMillis();
+        if (turning) angle += (now - last) * 0.0012f;
+        last = now;
+        int left = width / 2 + 60, top = height / 2 - 68;
+        MenuScreen.box(g, left, top, 98, 126, 0x90000000, t.accent());
+        CosmeticPreview.draw(g, worn, slot == 4, angle, left, top, 98, 126);
+        g.centeredText(font, Component.literal("Vorschau"), left + 49, top + 5, t.sub());
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         double mx = event.x(), my = event.y();
         int cx = width / 2, cy = height / 2;
+        if (inside(mx, my, cx + 60, cy - 68, 98, 126)) {
+            turning = !turning; // Klick auf die Vorschau haelt sie an
+            return true;
+        }
         for (int i = 0; i < Cosmetics.SLOTS.length; i++) {
-            if (inside(mx, my, cx - 154 + i * 78, cy - 90, 74, 17)) {
+            if (inside(mx, my, cx - 154 + i * 62, cy - 90, 60, 17)) {
                 slot = i;
                 page = 0;
                 return true;
             }
         }
+        if (slot == 4 && inside(mx, my, cx - 60, cy + 61, 120, 17)) {
+            Config.INSTANCE.petHat = !Config.INSTANCE.petHat;
+            return true;
+        }
         List<Cosmetics.Cosmetic> entries = list();
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < entries.size(); i++) {
-            if (inside(mx, my, entryX(i), entryY(i), 152, 18)) {
+            if (inside(mx, my, entryX(i), entryY(i), 104, 18)) {
                 Cosmetics.Cosmetic cos = entries.get(page * PER_PAGE + i);
                 boolean was = Config.INSTANCE.equipped.contains(cos.id());
                 // pro Platz nur ein Teil

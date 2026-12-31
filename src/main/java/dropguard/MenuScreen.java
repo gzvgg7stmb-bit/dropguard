@@ -27,9 +27,9 @@ public class MenuScreen extends Screen {
     private static final Page[] TILES = {
             Page.DROP, Page.LOOT, Page.EFFECTS, Page.ITEMS, Page.DROPSIZE, Page.TOTEM};
     private static final String[] NAMES = {
-            "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size", "Cosmetics"};
+            "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size", "Cosmetics", "Tiere", "Auktion"};
     private static final String[] INFOS = {
-            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau", "H\u00fcte & Fl\u00fcgel"};
+            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau", "H\u00fcte & Fl\u00fcgel", "20 Begleiter", "Bieten mit /pay"};
     private static final int[] COLORS = {
             0, 0xFFFFFF, 0xFF3B4E, 0xFF8A1F, 0xFFE03B, 0x5CFF6A, 0x2EE6D6, 0x3D8BFF,
             0x8A5CFF, 0xE07BFF, 0xFF6FB5, 0xB48CFF, 0x9FE8FF, 0x8B0000, 0x00A86B, 0x222222};
@@ -64,8 +64,7 @@ public class MenuScreen extends Screen {
     }
 
     private int tileX(int i) {
-        int column = i == 6 ? 1 : i % 3; // das siebte Feld sitzt mittig
-        return width / 2 - (tileW() * 3 + 12) / 2 + column * (tileW() + 6);
+        return width / 2 - (tileW() * 3 + 12) / 2 + (i % 3) * (tileW() + 6);
     }
 
     private int tileY(int i) {
@@ -393,7 +392,8 @@ public class MenuScreen extends Screen {
         if (page == Page.MAIN) {
             for (int i = 0; i < NAMES.length; i++) {
                 if (inside(mx, my, tileX(i), tileY(i), tileW(), tileH())) {
-                    if (i == TILES.length) minecraft.gui.setScreen(new CosmeticScreen());
+                    if (i == 8) minecraft.gui.setScreen(new AuctionScreen());
+                    else if (i >= TILES.length) minecraft.gui.setScreen(new CosmeticScreen(i == TILES.length ? 0 : 4));
                     else open(TILES[i]);
                     return true;
                 }
@@ -742,7 +742,7 @@ public class MenuScreen extends Screen {
             return;
         }
         Item[] items = {Items.AIR, Items.DIAMOND_SWORD, Items.MACE, Items.PAINTING, Items.EMERALD, Items.TOTEM_OF_UNDYING,
-                Items.GOLDEN_HELMET};
+                Items.GOLDEN_HELMET, Items.BONE, Items.GOLD_INGOT};
         g.item(new ItemStack(items[index]), x, y);
     }
 

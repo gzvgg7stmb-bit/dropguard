@@ -47,6 +47,9 @@ public class Config {
 
     public java.util.Set<String> equipped = new java.util.HashSet<>();  // Cosmetics
 
+    public boolean auctionAutoOpen = true;
+    public boolean petHat = true;  // Tier traegt den ausgeruesteten Hut
+
     public static Fx defaultMace() {
         Fx fx = new Fx();
         fx.active.add(0);  // Schockwelle

@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Der Katalog: jedes Cosmetic hat Platz, Form, zwei Farben und eine Seltenheit. */
 public final class Cosmetics {
-    public static final String[] SLOTS = {"Kopf", "R\u00fccken", "Schulter", "Aura"};
+    public static final String[] SLOTS = {"Kopf", "R\u00fccken", "Schulter", "Aura", "Tiere"};
     public static final String[] RARITIES = {"Gew\u00f6hnlich", "Selten", "Episch", "Legend\u00e4r"};
     public static final int[] RARITY_COLORS = {0xFFD0D0D0, 0xFF4FA8FF, 0xFFC46BFF, 0xFFFFC52E};
 
@@ -82,6 +82,27 @@ public final class Cosmetics {
         add(3, "floor", "Lavakreis", 0xFF6A00, 0xFFE03B, 2);
         add(3, "floor", "Wasserkreis", 0x2E9BFF, 0xB5F5FF, 1);
         add(3, "snow", "Schneeflocken", 0xFFFFFF, 0xB5F5FF, 1);
+        // Tiere
+        add(4, "dog", "Hund", 0xB87B45, 0xF1D9B5, 0);
+        add(4, "cat", "Katze", 0xF0A13C, 0xFFF1DC, 0);
+        add(4, "fox", "Fuchs", 0xE8691F, 0xFFFFFF, 1);
+        add(4, "wolf", "Wolf", 0xC9CDD3, 0x8A8F98, 1);
+        add(4, "panda", "Panda", 0xF5F5F5, 0x1C1C1F, 2);
+        add(4, "bunny", "Hase", 0xE9DCC8, 0xFFC0DA, 0);
+        add(4, "reindeer", "Rentier", 0x8B5A2B, 0xD9B98C, 2);
+        add(4, "unicorn", "Einhorn", 0xFFFFFF, 0xFF8AD0, 3);
+        add(4, "raccoon", "Waschb\u00e4r", 0x8A8A92, 0x2A2A30, 1);
+        add(4, "penguin", "Pinguin", 0x22252E, 0xFFFFFF, 1);
+        add(4, "owl", "Eule", 0x7A5230, 0xE8D2AA, 1);
+        add(4, "parrot", "Papagei", 0xE02424, 0x2E7BFF, 1);
+        add(4, "dragon", "Drache", 0x2E8B3A, 0xFFD24A, 3);
+        add(4, "enderdragon", "Baby-Enderdrache", 0x1A1620, 0xC46BFF, 3);
+        add(4, "axolotl", "Axolotl", 0xFFB6CF, 0xE0407B, 2);
+        add(4, "bee", "Biene", 0xFFCC1F, 0x2A2118, 0);
+        add(4, "turtle", "Schildkr\u00f6te", 0x5BA84C, 0x2F6B34, 0);
+        add(4, "bat", "Fledermaus", 0x3A2E3F, 0x8A5A7A, 1);
+        add(4, "snowman", "Schneemann", 0xFFFFFF, 0xFF8A1F, 2);
+        add(4, "ghost", "Kleiner Geist", 0xEAF6FF, 0x222244, 2);
     }
 
     private Cosmetics() {

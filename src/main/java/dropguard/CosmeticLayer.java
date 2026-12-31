@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,10 +22,12 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     /** Eine Flaeche mit vier Ecken. */
-    private record Face(float[] p, int color) {
+    record Face(float[] p, int color) {
     }
 
-    private static final class Mesh {
+    static final List<Face> captured = new ArrayList<>();
+
+    static final class Mesh {
         final List<Face> faces = new ArrayList<>();
 
         void quad(int color, float... p) {
@@ -46,6 +50,21 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
         void submit(PoseStack pose, SubmitNodeCollector collector) {
             if (faces.isEmpty()) return;
+            if (collector == null) { // fuer die Vorschau im Menue einsammeln
+                for (Face face : faces) {
+                    float[] p = new float[12];
+                    for (int i = 0; i < 4; i++) {
+                        Vector3f v = pose.last().pose().transformPosition(face.p()[i * 3] / 16f,
+                                face.p()[i * 3 + 1] / 16f, face.p()[i * 3 + 2] / 16f, new Vector3f());
+                        p[i * 3] = v.x * 16;
+                        p[i * 3 + 1] = v.y * 16;
+                        p[i * 3 + 2] = v.z * 16;
+                    }
+                    captured.add(new Face(p, face.color()));
+                }
+                faces.clear();
+                return;
+            }
             List<Face> copy = List.copyOf(faces);
             faces.clear();
             collector.submitCustomGeometry(pose, RenderTypes.debugQuads(), (matrix, buffer) -> {
@@ -65,14 +84,14 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
     }
 
-    private static int shade(int color, float factor) {
+    static int shade(int color, float factor) {
         int r = (int) (((color >> 16) & 255) * factor);
         int g = (int) (((color >> 8) & 255) * factor);
         int b = (int) ((color & 255) * factor);
         return (r << 16) | (g << 8) | b;
     }
 
-    private static int rainbow(float h) {
+    static int rainbow(float h) {
         float x = (h % 1f + 1f) % 1f * 6f;
         float f = x - (int) x;
         int up = (int) (255 * f), down = 255 - up;
@@ -98,7 +117,9 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             if (!c.equipped.contains(cos.id())) continue;
             int main = cos.color() < 0 ? rainbow(time * 0.25f) : cos.color();
             pose.pushPose();
-            if (cos.slot() == 0) {
+            if (cos.slot() == 4) {
+                pet(pose, collector, cos, state, time);
+            } else if (cos.slot() == 0) {
                 getParentModel().head.translateAndRotate(pose);
                 head(pose, collector, cos, main, time);
             } else {
@@ -111,8 +132,64 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
     }
 
+    // Position des Tieres in der Welt, wird weich nachgezogen
+    private static double petX, petY, petZ;
+    private static float petYaw;
+    private static float petSpeed;
+    private static long petTime;
+
+    private void pet(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, AvatarRenderState state,
+                     float time) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player.isFallFlying() || client.player.isSwimming()) return;
+        double body = Math.toRadians(state.bodyRot);
+        // Zielpunkt: schraeg links hinter dem Spieler
+        double wantX = state.x + Math.cos(body) * 0.9 + Math.sin(body) * 0.7;
+        double wantZ = state.z + Math.sin(body) * 0.9 - Math.cos(body) * 0.7;
+        long now = System.nanoTime();
+        float passed = Math.min(0.1f, (now - petTime) / 1.0e9f);
+        petTime = now;
+        double dx = wantX - petX, dy = state.y - petY, dz = wantZ - petZ;
+        if (dx * dx + dy * dy + dz * dz > 36) { // zu weit weg: herbeiholen
+            petX = wantX;
+            petY = state.y;
+            petZ = wantZ;
+            dx = dy = dz = 0;
+        }
+        float follow = 1 - (float) Math.exp(-4 * passed);
+        petX += dx * follow;
+        petY += dy * (1 - (float) Math.exp(-10 * passed));
+        petZ += dz * follow;
+        double moving = Math.sqrt(dx * dx + dz * dz);
+        float wantYaw = moving > 0.25 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : state.bodyRot;
+        float turn = ((wantYaw - petYaw) % 360 + 540) % 360 - 180;
+        petYaw += turn * (1 - (float) Math.exp(-8 * passed));
+        petSpeed += ((float) Math.min(1, moving * 1.5) - petSpeed) * follow;
+
+        // Welt-Abstand in den Modellraum des Spielers umrechnen
+        double theta = Math.toRadians(180 - state.bodyRot);
+        double ox = petX - state.x, oy = petY - state.y, oz = petZ - state.z;
+        double mx = -(ox * Math.cos(theta) - oz * Math.sin(theta)) / 0.9375;
+        double mz = (ox * Math.sin(theta) + oz * Math.cos(theta)) / 0.9375;
+        pose.translate(mx, 1.501 - oy / 0.9375, mz);
+        pose.mulPose(Axis.YP.rotationDegrees(petYaw - state.bodyRot));
+        float[] head = Pets.draw(pose, out, cos, time, petSpeed);
+
+        // Hut des Spielers auch auf dem Tier
+        if (!Config.INSTANCE.petHat) return;
+        for (Cosmetics.Cosmetic hat : Cosmetics.ALL) {
+            if (hat.slot() != 0 || !Config.INSTANCE.equipped.contains(hat.id())) continue;
+            pose.pushPose();
+            pose.translate(0, head[0] / 16f, head[1] / 16f);
+            pose.scale(head[2] / 8f, head[2] / 8f, head[2] / 8f);
+            pose.translate(0, 8 / 16f, 0);
+            head(pose, out, hat, hat.color() < 0 ? rainbow(time * 0.25f) : hat.color(), time);
+            pose.popPose();
+        }
+    }
+
     // Kopf: y = -8 ist die Oberkante, -z ist vorne
-    private void head(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
+    static void head(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
         int a = cos.accent();
         switch (cos.shape()) {
@@ -226,7 +303,7 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     // Ruecken: z = 2 ist die Rueckenflaeche
-    private void back(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
+    static void back(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
         int a = cos.accent();
         String shape = cos.shape();
@@ -269,7 +346,7 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
     }
 
-    private void wings(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
+    static void wings(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         String shape = cos.shape();
         int a = cos.accent();
         boolean fast = shape.equals("fairy") || shape.equals("butterfly");
@@ -329,7 +406,7 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     // Schultern: rechts und links neben dem Kopf
-    private void shoulder(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
+    static void shoulder(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
         int a = cos.accent();
         float bob = (float) Math.sin(time * 2.2f) * 0.8f;
@@ -371,7 +448,7 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     // Aura rund um den Koerper, y = 24 ist der Boden
-    private void aura(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
+    static void aura(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
         int a = cos.accent();
         switch (cos.shape()) {

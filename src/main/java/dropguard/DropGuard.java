@@ -18,7 +18,9 @@ public class DropGuard implements ClientModInitializer {
         KeyMapping menu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.dropguard.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KeyMapping.Category.MISC));
 
+        Auction.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Auction.tick(client);
             while (menu.consumeClick()) client.gui.setScreen(new MenuScreen());
             if (client.level != null && !client.isPaused()) MaceEffects.tick(client.level);
         });

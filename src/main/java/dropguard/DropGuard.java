@@ -16,7 +16,8 @@ public class DropGuard implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyMapping menu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dropguard.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KeyMapping.Category.MISC));
+                "key.dropguard.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("dropguard", "main"))));
 
         Auction.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

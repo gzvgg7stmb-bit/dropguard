@@ -54,7 +54,7 @@ public class PixelScreen extends Screen {
     private String message = "";
 
     public PixelScreen() {
-        super(Component.literal("Spezii Pixel"));
+        super(Lang.lit("Spezii Pixel"));
     }
 
     private int canvasX() {
@@ -79,7 +79,7 @@ public class PixelScreen extends Screen {
         int right = width / 2 + 20;
         int y = height / 2;
         if (item == null) {
-            EditBox search = new EditBox(font, width / 2 - 100, y - 78, 200, 16, Component.literal("Suche"));
+            EditBox search = new EditBox(font, width / 2 - 100, y - 78, 200, 16, Lang.lit("Suche"));
             search.setValue(query);
             search.setResponder(text -> query = text);
             addRenderableWidget(search);
@@ -87,7 +87,7 @@ public class PixelScreen extends Screen {
             button(width / 2 - 40, y + 72, 80, "Zur\u00fcck", () -> false, this::onClose);
             return;
         }
-        EditBox hex = new EditBox(font, right, y - 14, 90, 14, Component.literal("Farbcode"));
+        EditBox hex = new EditBox(font, right, y - 14, 90, 14, Lang.lit("Farbcode"));
         hex.setMaxLength(7);
         hex.setValue(String.format("#%06X", color & 0xFFFFFF));
         hex.setResponder(text -> {
@@ -327,7 +327,7 @@ public class PixelScreen extends Screen {
         Theme t = Theme.current();
         g.fill(width / 2 - 162, height / 2 - 112, width / 2 + 162, height / 2 + 104, t.bottom());
         MenuScreen.box(g, width / 2 - 162, height / 2 - 112, 324, 22, t.tile(), t.accent());
-        g.centeredText(font, Component.literal("Pixel-Editor"), width / 2, height / 2 - 105, t.accent());
+        g.centeredText(font, Lang.lit("Pixel-Editor"), width / 2, height / 2 - 105, t.accent());
         super.extractRenderState(g, mouseX, mouseY, delta);
 
         if (item == null) {
@@ -359,9 +359,9 @@ public class PixelScreen extends Screen {
             boolean hover = inside(mouseX, mouseY, b.x(), b.y(), b.w(), b.h());
             MenuScreen.box(g, b.x(), b.y(), b.w(), b.h(), hover ? t.hover() : t.tile(),
                     b.active().getAsBoolean() || hover ? t.accent() : 0x50FFFFFF);
-            g.centeredText(font, Component.literal(b.label()), b.x() + b.w() / 2, b.y() + 4, t.text());
+            g.centeredText(font, Lang.lit(b.label()), b.x() + b.w() / 2, b.y() + 4, t.text());
         }
-        g.centeredText(font, Component.literal(message), width / 2 + 40, height / 2 + 90, t.text());
+        g.centeredText(font, Lang.lit(message), width / 2 + 40, height / 2 + 90, t.text());
     }
 
     @Override

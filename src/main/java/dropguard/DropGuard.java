@@ -35,6 +35,13 @@ public class DropGuard implements ClientModInitializer {
             return InteractionResult.PASS;
         });
 
+        // Auktionsfenster
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dropguard", "auction"), (g, delta) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player == null || client.gui.hud.isHidden()) return;
+            Auction.drawWindow(g, client.font);
+        });
+
         // Schloss in der Hotbar
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dropguard", "locks"), (g, delta) -> {
             Minecraft client = Minecraft.getInstance();

@@ -17,7 +17,7 @@ public class CosmeticScreen extends Screen {
     private long last = System.currentTimeMillis();
 
     public CosmeticScreen(int slot) {
-        super(Component.literal("Spezii Cosmetics"));
+        super(Lang.lit("Spezii Cosmetics"));
         this.slot = slot;
     }
 
@@ -45,7 +45,7 @@ public class CosmeticScreen extends Screen {
                         boolean active) {
         boolean hover = inside(mx, my, x, y, w, 17);
         MenuScreen.box(g, x, y, w, 17, hover ? t.hover() : t.tile(), active || hover ? t.accent() : 0x50FFFFFF);
-        g.centeredText(font, Component.literal(label), x + w / 2, y + 5, t.text());
+        g.centeredText(font, Lang.lit(label), x + w / 2, y + 5, t.text());
     }
 
     @Override
@@ -54,7 +54,7 @@ public class CosmeticScreen extends Screen {
         int cx = width / 2, cy = height / 2;
         g.fill(cx - 162, cy - 112, cx + 162, cy + 104, t.bottom());
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, Component.literal("Cosmetics  (F5 im Spiel zum Ansehen)"), cx, cy - 106, t.accent());
+        g.centeredText(font, Lang.lit("Cosmetics  (F5 im Spiel zum Ansehen)"), cx, cy - 106, t.accent());
 
         for (int i = 0; i < Cosmetics.SLOTS.length; i++) {
             button(g, t, mouseX, mouseY, cx - 154 + i * 62, cy - 90, 60, Cosmetics.SLOTS[i], i == slot);
@@ -68,14 +68,14 @@ public class CosmeticScreen extends Screen {
             int rarity = Cosmetics.RARITY_COLORS[cos.rarity()];
             MenuScreen.box(g, x, y, 104, 18, hover || on ? t.hover() : t.tile(), on ? 0xFF5CFF6A : rarity);
             g.fill(x + 3, y + 4, x + 5, y + 14, cos.color() < 0 ? 0xFFFF6FB5 : 0xFF000000 | cos.color());
-            g.centeredText(font, Component.literal(cos.name()), x + 54, y + 5, on ? 0xFF5CFF6A : t.text());
+            g.centeredText(font, Lang.lit(cos.name()), x + 54, y + 5, on ? 0xFF5CFF6A : t.text());
         }
         preview(g, t, mouseX, mouseY, entries);
         // Infozeile zum Eintrag unter der Maus
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < entries.size(); i++) {
             Cosmetics.Cosmetic cos = entries.get(page * PER_PAGE + i);
             if (inside(mouseX, mouseY, entryX(i), entryY(i), 104, 18)) {
-                g.centeredText(font, Component.literal(Cosmetics.RARITIES[cos.rarity()]), cx - 110, cy + 66,
+                g.centeredText(font, Lang.lit(Cosmetics.RARITIES[cos.rarity()]), cx - 110, cy + 66,
                         Cosmetics.RARITY_COLORS[cos.rarity()]);
             }
         }
@@ -85,7 +85,7 @@ public class CosmeticScreen extends Screen {
         }
         button(g, t, mouseX, mouseY, cx - 154, cy + 80, 60, "Zur\u00fcck", false);
         button(g, t, mouseX, mouseY, cx - 58, cy + 80, 20, "<", false);
-        g.centeredText(font, Component.literal((page + 1) + " / " + pages()), cx, cy + 85, t.text());
+        g.centeredText(font, Lang.lit((page + 1) + " / " + pages()), cx, cy + 85, t.text());
         button(g, t, mouseX, mouseY, cx + 38, cy + 80, 20, ">", false);
         button(g, t, mouseX, mouseY, cx + 76, cy + 80, 78, "Alle ablegen", false);
     }
@@ -108,7 +108,7 @@ public class CosmeticScreen extends Screen {
         int left = width / 2 + 60, top = height / 2 - 68;
         MenuScreen.box(g, left, top, 98, 126, 0x90000000, t.accent());
         CosmeticPreview.draw(g, worn, slot == 4, angle, left, top, 98, 126);
-        g.centeredText(font, Component.literal("Vorschau"), left + 49, top + 5, t.sub());
+        g.centeredText(font, Lang.lit("Vorschau"), left + 49, top + 5, t.sub());
     }
 
     @Override

@@ -29,7 +29,7 @@ public class MenuScreen extends Screen {
     private static final String[] NAMES = {
             "Drop Protection", "Dropped Loot", "Effects", "Items & Textures", "Dropped Size", "Totem Pop Size", "Cosmetics", "Tiere", "Auktion"};
     private static final String[] INFOS = {
-            "Items sch\u00fctzen", "Kommt bald", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau", "H\u00fcte & Fl\u00fcgel", "20 Begleiter", "Bieten mit /pay"};
+            "Items sch\u00fctzen", "6 Looks", "Kill & Mace", "Hand & Packs", "Am Boden", "mit Vorschau", "H\u00fcte & Fl\u00fcgel", "20 Begleiter", "Bieten mit /pay"};
     private static final int[] COLORS = {
             0, 0xFFFFFF, 0xFF3B4E, 0xFF8A1F, 0xFFE03B, 0x5CFF6A, 0x2EE6D6, 0x3D8BFF,
             0x8A5CFF, 0xE07BFF, 0xFF6FB5, 0xB48CFF, 0x9FE8FF, 0x8B0000, 0x00A86B, 0x222222};
@@ -51,7 +51,7 @@ public class MenuScreen extends Screen {
     private List<PackMixer.Picture> pictures = List.of();
 
     public MenuScreen() {
-        super(Component.literal("Spezii Essentials"));
+        super(Lang.lit("Spezii Essentials"));
     }
 
     // ---------- Masse ----------
@@ -126,6 +126,13 @@ public class MenuScreen extends Screen {
                 button(rightX(), y + 46, 152, 14, "Alle entsperren", () -> c.locked.clear());
             }
             case EFFECTS -> initEffects(l, y);
+            case LOOT -> {
+                for (int i = 0; i < LOOT_MODES.length; i++) {
+                    int mode = i;
+                    button(l, y - 60 + i * 19, 148, 16, () -> LOOT_MODES[mode], () -> c.lootMode == mode,
+                            () -> c.lootMode = mode);
+                }
+            }
             case ITEMS -> {
                 slider(l, y - 60, 148, "Items in Hand", 10, 200, () -> c.handSize, v -> c.handSize = v);
                 slider(l, y - 40, 148, "Totem in Hand", 10, 200, () -> c.totemHeld, v -> c.totemHeld = v);
@@ -171,6 +178,7 @@ public class MenuScreen extends Screen {
             }
             case DROPSIZE -> c.dropScale.clear();
             case PACKS -> c.packChoice.clear();
+            case LOOT -> c.lootMode = 0;
             default -> {
             }
         }
@@ -223,7 +231,7 @@ public class MenuScreen extends Screen {
 
     private void initDropSize() {
         Config c = Config.INSTANCE;
-        EditBox box = new EditBox(font, width / 2 - 100, height / 2 - 74, 200, 16, Component.literal("Suche"));
+        EditBox box = new EditBox(font, width / 2 - 100, height / 2 - 74, 200, 16, Lang.lit("Suche"));
         box.setValue(query);
         box.setResponder(text -> query = text);
         addRenderableWidget(box);
@@ -284,7 +292,7 @@ public class MenuScreen extends Screen {
             box(g, x, y, 20, 20, marked ? t.hover() : t.tile(), list.get(i) == selected ? t.accent() : 0x40FFFFFF);
             g.item(new ItemStack(list.get(i)), x + 2, y + 2);
         }
-        Component label = selected == null ? Component.literal("Item suchen und anklicken")
+        Component label = selected == null ? Lang.lit("Item suchen und anklicken")
                 : new ItemStack(selected).getHoverName();
         g.centeredText(font, label, width / 2, height / 2 + 22, t.sub());
     }
@@ -333,22 +341,22 @@ public class MenuScreen extends Screen {
             if (Config.INSTANCE.packChoice.containsKey(c.label())) g.fill(x + 15, y + 2, x + 18, y + 5, t.accent());
         }
         PackMixer.Category c = PackMixer.CATEGORIES[category];
-        g.centeredText(font, Component.literal(c.label()), width / 2, height / 2 - 28, t.accent());
+        g.centeredText(font, Lang.lit(c.label()), width / 2, height / 2 - 28, t.accent());
         String pack = Config.INSTANCE.packChoice.getOrDefault(c.label(), "Standard").replace(".zip", "")
                 .replaceAll("\u00a7.", "");
         if (pack.length() > 28) pack = pack.substring(0, 27) + ".";
-        g.centeredText(font, Component.literal(pack), width / 2, height / 2 - 13, t.text());
+        g.centeredText(font, Lang.lit(pack), width / 2, height / 2 - 13, t.text());
 
         box(g, width / 2 - 90, height / 2 + 6, 180, 56, t.tile(), t.accent());
         if (!Config.INSTANCE.packChoice.containsKey(c.label())) {
-            g.centeredText(font, Component.literal("Mit < > ein Pack w\u00e4hlen"), width / 2, height / 2 + 30, t.sub());
+            g.centeredText(font, Lang.lit("Mit < > ein Pack w\u00e4hlen"), width / 2, height / 2 + 30, t.sub());
         } else if (pictures.isEmpty()) {
-            g.centeredText(font, Component.literal("Keine Vorschau in diesem Pack"), width / 2, height / 2 + 30, t.sub());
+            g.centeredText(font, Lang.lit("Keine Vorschau in diesem Pack"), width / 2, height / 2 + 30, t.sub());
         } else {
             int startX = width / 2 - pictures.size() * 56 / 2 + 4;
             for (int i = 0; i < pictures.size(); i++) drawPicture(g, pictures.get(i), startX + i * 56, height / 2 + 10, 48);
         }
-        g.centeredText(font, Component.literal(message), width / 2, height / 2 + 98, t.text());
+        g.centeredText(font, Lang.lit(message), width / 2, height / 2 + 98, t.text());
     }
 
     private static void drawPicture(GuiGraphicsExtractor g, PackMixer.Picture picture, int x, int y, int target) {
@@ -390,6 +398,10 @@ public class MenuScreen extends Screen {
             return true;
         }
         if (page == Page.MAIN) {
+            if (inside(mx, my, width / 2 + 108, height / 2 - 102, 48, 16)) {
+                c.english = !c.english;
+                return true;
+            }
             for (int i = 0; i < NAMES.length; i++) {
                 if (inside(mx, my, tileX(i), tileY(i), tileW(), tileH())) {
                     if (i == 8) minecraft.gui.setScreen(new AuctionScreen());
@@ -488,10 +500,15 @@ public class MenuScreen extends Screen {
             g.pose().scale(2f, 2f);
             int first = font.width("Spezii "), second = font.width("Essentials");
             int start = -(first + second) / 2;
-            g.centeredText(font, Component.literal("Spezii"), start + font.width("Spezii") / 2, 0, t.accent());
-            g.centeredText(font, Component.literal("Essentials"), start + first + second / 2, 0, t.text());
+            g.centeredText(font, Lang.lit("Spezii"), start + font.width("Spezii") / 2, 0, t.accent());
+            g.centeredText(font, Lang.lit("Essentials"), start + first + second / 2, 0, t.text());
             g.pose().popMatrix();
             drawMain(g, t, mouseX, mouseY);
+            boolean overLang = inside(mouseX, mouseY, width / 2 + 108, height / 2 - 102, 48, 16);
+            box(g, width / 2 + 108, height / 2 - 102, 48, 16, overLang ? t.hover() : t.tile(),
+                    overLang ? t.text() : t.accent());
+            g.centeredText(font, Component.literal(Config.INSTANCE.english ? "EN" : "DE"), width / 2 + 132,
+                    height / 2 - 98, t.text());
             return;
         }
 
@@ -509,8 +526,7 @@ public class MenuScreen extends Screen {
             case TOTEM -> drawTotem(g, t);
             case DROPSIZE -> drawDropSize(g, t, mouseX, mouseY);
             case PACKS -> drawPacks(g, t, mouseX, mouseY);
-            case LOOT -> g.centeredText(font, Component.literal("Dieses Modul kommt bald."),
-                    width / 2, height / 2 - 10, t.sub());
+            case LOOT -> drawLoot(g, t);
             default -> {
             }
         }
@@ -518,7 +534,7 @@ public class MenuScreen extends Screen {
     }
 
     private void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-        g.centeredText(font, Component.literal(text), x + font.width(text) / 2, y, color);
+        g.centeredText(font, Lang.lit(text), x + font.width(Lang.tr(text)) / 2, y, color);
     }
 
     private void drawControl(GuiGraphicsExtractor g, Theme t, Control c, int mouseX, int mouseY) {
@@ -532,7 +548,7 @@ public class MenuScreen extends Screen {
             g.fill(c.x() + 3, c.y() + 2, knob, c.y() + c.h() - 2, (t.accent() & 0x00FFFFFF) | 0x55000000);
             g.fill(knob, c.y() + 1, knob + 4, c.y() + c.h() - 1, t.accent());
         }
-        g.centeredText(font, Component.literal(c.label().get()), c.x() + c.w() / 2, c.y() + (c.h() - 8) / 2, t.text());
+        g.centeredText(font, Lang.lit(c.label().get()), c.x() + c.w() / 2, c.y() + (c.h() - 8) / 2, t.text());
     }
 
     private void previewBox(GuiGraphicsExtractor g, Theme t, String title) {
@@ -541,7 +557,7 @@ public class MenuScreen extends Screen {
     }
 
     private void drawInventory(GuiGraphicsExtractor g, Theme t) {
-        g.centeredText(font, Component.literal("Item anklicken zum Sperren"), width / 2, height / 2 - 72, t.sub());
+        g.centeredText(font, Lang.lit("Item anklicken zum Sperren"), width / 2, height / 2 - 72, t.sub());
         if (minecraft.player == null) return;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = minecraft.player.getInventory().getItem(i);
@@ -559,12 +575,12 @@ public class MenuScreen extends Screen {
             int x = colorX(i), y = colorY(i);
             if (fx.color == COLORS[i]) g.fill(x - 2, y - 2, x + 16, y + 16, 0xFFFFFFFF);
             g.fill(x, y, x + 14, y + 14, 0xFF000000 | COLORS[i]);
-            if (COLORS[i] == 0) g.centeredText(font, Component.literal("O"), x + 7, y + 3, 0xFFFFFFFF);
+            if (COLORS[i] == 0) g.centeredText(font, Lang.lit("O"), x + 7, y + 3, 0xFFFFFFFF);
         }
         box(g, rightX(), height / 2 - 55, 152, 82, 0xA0000000, t.accent());
         text(g, "Vorschau", rightX() + 7, height / 2 - 50, t.sub());
         if (!fx.on) {
-            g.centeredText(font, Component.literal("Effekte sind aus"), rightX() + 76, height / 2 - 28, t.sub());
+            g.centeredText(font, Lang.lit("Effekte sind aus"), rightX() + 76, height / 2 - 28, t.sub());
         } else {
             g.pose().pushMatrix();
             g.pose().translate(rightX() + 76, height / 2f - 23);
@@ -653,6 +669,34 @@ public class MenuScreen extends Screen {
         }
     }
 
+    private static final String[] LOOT_MODES = {
+            "Original", "2D Items", "2D zur Kamera", "3D zur Kamera", "3D Items", "Flach am Boden"};
+
+    // Grasblock mit einem Schwert darauf, so wie der gewaehlte Look
+    private void drawLoot(GuiGraphicsExtractor g, Theme t) {
+        previewBox(g, t, "So sieht es aus");
+        int mode = Config.INSTANCE.lootMode, cx = rightX() + 76;
+        float time = (System.currentTimeMillis() % 100000) / 1000f;
+        bigItem(g, new ItemStack(Items.GRASS_BLOCK), cx, height / 2 + 32, 3.4f);
+        float bob = mode == 5 ? 0 : (float) Math.sin(time * 2) * 2;
+        float spin = mode == 0 || mode == 1 || mode == 4 ? (float) Math.cos(time * 2) : 1;
+        if (Math.abs(spin) < 0.08f) spin = 0.08f;
+        int layers = mode == 0 ? 2 : mode == 3 || mode == 4 ? 4 : 1;
+        for (int i = layers - 1; i >= 0; i--) { // mehrere Lagen = Dicke
+            g.pose().pushMatrix();
+            g.pose().translate(cx + i * 1.2f * (mode == 3 ? 1 : spin), height / 2f + (mode == 5 ? 18 : -2) + bob);
+            if (mode == 5) {
+                g.pose().scale(1f, 0.45f);
+                g.pose().rotate(0.6f);
+            } else {
+                g.pose().scale(spin, 1f);
+            }
+            g.pose().scale(2.2f, 2.2f);
+            g.item(new ItemStack(Items.DIAMOND_SWORD), -8, -8);
+            g.pose().popMatrix();
+        }
+    }
+
     private void drawItems(GuiGraphicsExtractor g, Theme t) {
         previewBox(g, t, "Vorschau Hand");
         float hand = Config.INSTANCE.handSize / 100f;
@@ -675,7 +719,7 @@ public class MenuScreen extends Screen {
         int x = rightX() + 8, y = height / 2 - 36;
         frame(g, x, y, 136, 92, 0xA0FFFFFF);
         if (!Config.INSTANCE.totemEnabled) {
-            g.centeredText(font, Component.literal("Originalgr\u00f6\u00dfe"), x + 68, y + 6, t.sub());
+            g.centeredText(font, Lang.lit("Originalgr\u00f6\u00dfe"), x + 68, y + 6, t.sub());
         }
         float p = ((System.currentTimeMillis() - previewStart) % 2600) / 2000f;
         if (p > 1) return;
@@ -703,8 +747,8 @@ public class MenuScreen extends Screen {
             icon(g, i, 0, 0);
             g.pose().popMatrix();
             boolean info = h >= 58;
-            g.centeredText(font, Component.literal(NAMES[i]), x + w / 2, y + h - (info ? 21 : 13), t.text());
-            if (info) g.centeredText(font, Component.literal(INFOS[i]), x + w / 2, y + h - 11, t.sub());
+            g.centeredText(font, Lang.lit(NAMES[i]), x + w / 2, y + h - (info ? 21 : 13), t.text());
+            if (info) g.centeredText(font, Lang.lit(INFOS[i]), x + w / 2, y + h - 11, t.sub());
         }
         String[] footer = {
                 "Gr\u00f6\u00dfe: " + new String[]{"Klein", "Mittel", "Gro\u00df"}[Math.floorMod(Config.INSTANCE.menuSize, 3)],
@@ -714,7 +758,7 @@ public class MenuScreen extends Screen {
             int x = footerX(i), y = footerY();
             boolean hover = inside(mouseX, mouseY, x, y, 100, 18);
             box(g, x, y, 100, 18, hover ? t.hover() : t.tile(), hover ? t.text() : t.accent());
-            g.centeredText(font, Component.literal(footer[i]), x + 50, y + 5, t.text());
+            g.centeredText(font, Lang.lit(footer[i]), x + 50, y + 5, t.text());
         }
     }
 

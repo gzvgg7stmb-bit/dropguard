@@ -2,24 +2,26 @@ package dropguard;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Auktion ueber den Chat. Das Item wird NIE automatisch uebergeben. */
+/** Auktion mit eigenem Fenster, ohne Chat-Nachrichten. Das Item wird NIE automatisch uebergeben. */
 public final class Auction {
     public static ItemStack item = ItemStack.EMPTY;
     public static String topName = "";
     public static double topBid = 0;
     public static String status = "";
+    public static double startBid = 0;
     private static long end = 0;
     private static long endedAt = 0;
     /** Was jeder insgesamt bezahlt hat (laufende Auktion). */
     private static final Map<String, Double> paid = new LinkedHashMap<>();
     /** Geld, das du selbst zurueckzahlen musst. */
     public static final Map<String, Double> refunds = new LinkedHashMap<>();
-    private static int lastWarning = 0;
 
     private Auction() {
     }
@@ -52,10 +54,48 @@ public final class Auction {
         return String.format(java.util.Locale.GERMANY, "%,.0f", value);
     }
 
+    private static void remember(String line) {
+        java.util.List<String> history = Config.INSTANCE.auctionHistory;
+        history.add(0, line);
+        while (history.size() > 7) history.remove(history.size() - 1);
+        Config.save();
+    }
+
+    // Gebote der laufenden Auktion, hoechstes zuerst
+    public static java.util.List<Map.Entry<String, Double>> bids() {
+        return paid.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed()).toList();
+    }
+
+    // Fenster am Bildschirmrand, bleibt beim Spielen offen
+    public static void drawWindow(GuiGraphicsExtractor g, Font font) {
+        if (!running()) return;
+        Theme t = Theme.current();
+        var list = bids();
+        int rows = Math.min(5, list.size());
+        int w = 150, h = 56 + Math.max(1, rows) * 10, x = g.guiWidth() - w - 6, y = 6;
+        MenuScreen.box(g, x, y, w, h, 0xC0101018, t.accent());
+        int left = secondsLeft();
+        g.centeredText(font, Lang.lit("Auktion"), x + w / 2, y + 5, t.accent());
+        g.item(item, x + 6, y + 14);
+        g.centeredText(font, net.minecraft.network.chat.Component.literal(label()), x + w / 2 + 8, y + 18, 0xFFFFFFFF);
+        g.centeredText(font, Lang.lit(String.format("Zeit: %d:%02d", left / 60, left % 60)), x + w / 2, y + 34,
+                left <= 10 ? 0xFFFF5555 : 0xFF5CFF6A);
+        if (list.isEmpty()) {
+            g.centeredText(font, Lang.lit("Startgebot: " + money(startBid)), x + w / 2, y + 46, 0xFFFFC52E);
+        }
+        for (int i = 0; i < rows; i++) {
+            var bid = list.get(i);
+            g.centeredText(font, net.minecraft.network.chat.Component.literal((i + 1) + ". " + bid.getKey() + "  "
+                    + money(bid.getValue())), x + w / 2, y + 46 + i * 10,
+                    bid.getKey().equals(topName) ? 0xFFFFC52E : 0xFFB0B0B8);
+        }
+    }
+
     // Mehrere Zahlungen derselben Person werden addiert
     private static void bid(PayParser.Payment payment) {
         double total = paid.merge(payment.name(), payment.amount(), Double::sum);
-        if (total > topBid) {
+        if (total >= startBid && total > topBid) { // unter dem Startgebot zaehlt nicht
             topBid = total;
             topName = payment.name();
         }
@@ -71,14 +111,7 @@ public final class Auction {
         endedAt = System.currentTimeMillis();
     }
 
-    private static void say(String text) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null) return;
-        String clean = text.replace("\u00a7", "");
-        client.player.connection.sendChat(clean.length() > 250 ? clean.substring(0, 250) : clean);
-    }
-
-    private static String label() {
+    public static String label() {
         return item.getCount() + "x " + item.getHoverName().getString();
     }
 
@@ -90,19 +123,13 @@ public final class Auction {
         paid.clear();
         int length = Math.max(1, Math.min(5, minutes));
         end = System.currentTimeMillis() + length * 60_000L;
-        lastWarning = length * 60;
         status = "L\u00e4uft";
-        Minecraft client = Minecraft.getInstance();
-        String me = client.player == null ? "NAME" : client.player.getName().getString();
-        say("AUKTION: " + label() + " fuer " + length + " Min! Bieten mit: /pay " + me
-                + " Betrag (wer nicht gewinnt, bekommt es zurueck)");
     }
 
     public static void cancel() {
         if (!running()) return;
         close(null);
         status = "Abgebrochen";
-        say("Auktion abgebrochen.");
     }
 
     public static void tick(Minecraft client) {
@@ -113,18 +140,10 @@ public final class Auction {
             return;
         }
         int left = secondsLeft();
-        for (int mark : new int[]{60, 30, 10}) {
-            if (left == mark && lastWarning > mark) {
-                lastWarning = mark;
-                say("Noch " + mark + " Sekunden! " + (topName.isEmpty() ? "Noch kein Gebot."
-                        : "Hoechstes Gebot: " + money(topBid) + " von " + topName));
-            }
-        }
         if (left > 0) return;
         close(topName);
         if (topName.isEmpty()) {
             status = "Beendet ohne Gebot";
-            say("Auktion vorbei: keine Gebote.");
             return;
         }
         boolean there = false;
@@ -133,6 +152,6 @@ public final class Auction {
         }
         status = there ? "Gewinner: " + topName + " - Item selbst \u00fcbergeben!"
                 : "Achtung: Item nicht mehr im Inventar!";
-        say("Auktion vorbei! " + label() + " geht an " + topName + " fuer " + money(topBid) + ".");
+        remember(label() + ": " + topName + " - " + money(topBid));
     }
 }

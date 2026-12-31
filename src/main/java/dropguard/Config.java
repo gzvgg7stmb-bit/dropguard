@@ -48,6 +48,10 @@ public class Config {
     public java.util.Set<String> equipped = new java.util.HashSet<>();  // Cosmetics
 
     public boolean auctionAutoOpen = true;
+    public java.util.List<String> auctionHistory = new java.util.ArrayList<>();
+    public double auctionStart = 0;
+    public boolean english = false;
+    public int lootMode = 0;  // Dropped Loot, 0 = wie im Spiel
     public boolean petHat = true;  // Tier traegt den ausgeruesteten Hut
 
     public static Fx defaultMace() {

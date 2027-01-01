@@ -19,8 +19,6 @@ public final class LyricsRender {
             "Dunkelblau", "Lila", "Violett", "Rosa", "Pink", "Rot", "Weinrot", "Orange", "Gold", "Gelb", "Limette",
             "Mint", "Hellblau", "Silber", "Babyrosa", "Beige", "Regenbogen"};
 
-    static float opacity = 1f;  // zum Ausblenden alter Zeilen
-
     private LyricsRender() {
     }
 
@@ -110,7 +108,7 @@ public final class LyricsRender {
         float in = Math.max(0, Math.min(1, age * speed / 0.35f));
         float ease = 1 - (1 - in) * (1 - in) * (1 - in);
         int animation = Math.floorMod(c.lyricsAnimation, Lyrics.ANIMATIONS.length);
-        int alpha = (int) ((animation == 3 ? 255 : 255 * ease) * opacity);
+        int alpha = animation == 3 ? 255 : (int) (255 * ease);
 
         g.pose().pushMatrix();
         g.pose().translate(x, y);

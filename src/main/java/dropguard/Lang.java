@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 /** Deutsch ist die Grundsprache, hier stehen die englischen Texte. */
 public final class Lang {
     private static final String[][] WORDS = {
-            {"Schwebend", "Floating"},
             {"Sonnenuntergang", "Sunset"}, {"Ozean", "Ocean"}, {"Spotify-Gr\u00fcn", "Spotify Green"},
             {"Dunkelblau", "Dark Blue"}, {"Hellblau", "Light Blue"}, {"Babyrosa", "Baby Pink"},
             {"Regenbogen-Neon", "Rainbow Neon"}, {"Neon Gr\u00fcn", "Neon Green"}, {"Regenbogen", "Rainbow"},

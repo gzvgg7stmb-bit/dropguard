@@ -52,6 +52,11 @@ public class Config {
     public double auctionStart = 0;
     public boolean english = false;
     public int lootMode = 0;  // Dropped Loot, 0 = wie im Spiel
+    public boolean lyrics = false;
+    public int lyricsSize = 150, lyricsSpeed = 100, lyricsOffset = 0;  // Versatz in Zehntelsekunden
+    public int lyricsPosition = 2, lyricsColor = 0, lyricsAnimation = 0;
+    public boolean share = false;      // Cosmetics mit anderen teilen
+    public boolean showOthers = true;  // Cosmetics der anderen anzeigen
     public boolean petHat = true;  // Tier traegt den ausgeruesteten Hut
 
     public static Fx defaultMace() {

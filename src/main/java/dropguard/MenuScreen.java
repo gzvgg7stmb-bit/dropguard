@@ -398,6 +398,10 @@ public class MenuScreen extends Screen {
             return true;
         }
         if (page == Page.MAIN) {
+            if (inside(mx, my, width / 2 - 156, height / 2 - 102, 48, 16)) {
+                minecraft.gui.setScreen(new LyricsScreen());
+                return true;
+            }
             if (inside(mx, my, width / 2 + 108, height / 2 - 102, 48, 16)) {
                 c.english = !c.english;
                 return true;
@@ -504,6 +508,10 @@ public class MenuScreen extends Screen {
             g.centeredText(font, Lang.lit("Essentials"), start + first + second / 2, 0, t.text());
             g.pose().popMatrix();
             drawMain(g, t, mouseX, mouseY);
+            boolean overLyrics = inside(mouseX, mouseY, width / 2 - 156, height / 2 - 102, 48, 16);
+            box(g, width / 2 - 156, height / 2 - 102, 48, 16, overLyrics ? t.hover() : t.tile(),
+                    overLyrics ? t.text() : 0xFF1ED760);
+            g.centeredText(font, Component.literal("Lyrics"), width / 2 - 132, height / 2 - 98, 0xFF1ED760);
             boolean overLang = inside(mouseX, mouseY, width / 2 + 108, height / 2 - 102, 48, 16);
             box(g, width / 2 + 108, height / 2 - 102, 48, 16, overLang ? t.hover() : t.tile(),
                     overLang ? t.text() : t.accent());

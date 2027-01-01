@@ -9,6 +9,8 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.joml.Vector3f;
 
@@ -159,17 +161,23 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         Minecraft client = Minecraft.getInstance();
         Config c = Config.INSTANCE;
         // Vorerst nur die eigenen Cosmetics
-        if (!c.enabled || state.isInvisible || client.player == null || state.id != client.player.getId()) return;
+        if (!c.enabled || state.isInvisible || client.player == null || client.level == null) return;
+        Entity entity = client.level.getEntity(state.id);
+        if (entity == null) return;
+        boolean own = state.id == client.player.getId();
+        if (!own && !(c.share && c.showOthers)) return;
+        java.util.Set<String> worn = own ? c.equipped : Share.of(entity.getUUID());
+        if (worn.isEmpty()) return;
         float time = (System.currentTimeMillis() % 100000) / 1000f;
         for (Cosmetics.Cosmetic cos : Cosmetics.ALL) {
-            if (!c.equipped.contains(cos.id())) continue;
+            if (!worn.contains(cos.id())) continue;
             int main = cos.color() < 0 ? rainbow(time * 0.25f) : cos.color();
             // Auren leuchten selbst, alles andere richtet sich nach dem Licht
             int level = Math.max((light >> 4) & 15, (light >> 20) & 15);
             brightness = cos.slot() == 3 ? 1f : 0.4f + 0.6f * level / 15f;
             pose.pushPose();
             if (cos.slot() == 4) {
-                pet(pose, collector, cos, state, time);
+                pet(pose, collector, cos, state, time, entity, worn);
             } else if (cos.slot() == 0) {
                 getParentModel().head.translateAndRotate(pose);
                 head(pose, collector, cos, main, time);
@@ -191,53 +199,57 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
     }
 
-    // Position des Tieres in der Welt, wird weich nachgezogen
-    private static double petX, petY, petZ;
-    private static float petYaw;
-    private static float petSpeed;
-    private static long petTime;
+    // Position jedes Tieres in der Welt, wird weich nachgezogen
+    private static final class PetState {
+        double x, y, z;
+        float yaw, speed;
+        long time;
+    }
+
+    private static final java.util.Map<Integer, PetState> PETS = new java.util.HashMap<>();
 
     private void pet(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, AvatarRenderState state,
-                     float time) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.player.isFallFlying() || client.player.isSwimming()) return;
+                     float time, Entity entity, java.util.Set<String> worn) {
+        if (entity.isSwimming() || entity instanceof LivingEntity living && living.isFallFlying()) return;
+        if (PETS.size() > 200) PETS.clear();
+        PetState pet = PETS.computeIfAbsent(state.id, id -> new PetState());
         double body = Math.toRadians(state.bodyRot);
         // Zielpunkt: schraeg links hinter dem Spieler
         double wantX = state.x + Math.cos(body) * 0.9 + Math.sin(body) * 0.7;
         double wantZ = state.z + Math.sin(body) * 0.9 - Math.cos(body) * 0.7;
         long now = System.nanoTime();
-        float passed = Math.min(0.1f, (now - petTime) / 1.0e9f);
-        petTime = now;
-        double dx = wantX - petX, dy = state.y - petY, dz = wantZ - petZ;
+        float passed = Math.min(0.1f, (now - pet.time) / 1.0e9f);
+        pet.time = now;
+        double dx = wantX - pet.x, dy = state.y - pet.y, dz = wantZ - pet.z;
         if (dx * dx + dy * dy + dz * dz > 36) { // zu weit weg: herbeiholen
-            petX = wantX;
-            petY = state.y;
-            petZ = wantZ;
+            pet.x = wantX;
+            pet.y = state.y;
+            pet.z = wantZ;
             dx = dy = dz = 0;
         }
         float follow = 1 - (float) Math.exp(-4 * passed);
-        petX += dx * follow;
-        petY += dy * (1 - (float) Math.exp(-10 * passed));
-        petZ += dz * follow;
+        pet.x += dx * follow;
+        pet.y += dy * (1 - (float) Math.exp(-10 * passed));
+        pet.z += dz * follow;
         double moving = Math.sqrt(dx * dx + dz * dz);
         float wantYaw = moving > 0.25 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : state.bodyRot;
-        float turn = ((wantYaw - petYaw) % 360 + 540) % 360 - 180;
-        petYaw += turn * (1 - (float) Math.exp(-8 * passed));
-        petSpeed += ((float) Math.min(1, moving * 1.5) - petSpeed) * follow;
+        float turn = ((wantYaw - pet.yaw) % 360 + 540) % 360 - 180;
+        pet.yaw += turn * (1 - (float) Math.exp(-8 * passed));
+        pet.speed += ((float) Math.min(1, moving * 1.5) - pet.speed) * follow;
 
         // Welt-Abstand in den Modellraum des Spielers umrechnen
         double theta = Math.toRadians(180 - state.bodyRot);
-        double ox = petX - state.x, oy = petY - state.y, oz = petZ - state.z;
+        double ox = pet.x - state.x, oy = pet.y - state.y, oz = pet.z - state.z;
         double mx = -(ox * Math.cos(theta) - oz * Math.sin(theta)) / 0.9375;
         double mz = (ox * Math.sin(theta) + oz * Math.cos(theta)) / 0.9375;
         pose.translate(mx, 1.501 - oy / 0.9375, mz);
-        pose.mulPose(Axis.YP.rotationDegrees(petYaw - state.bodyRot));
-        float[] head = Pets.draw(pose, out, cos, time, petSpeed);
+        pose.mulPose(Axis.YP.rotationDegrees(pet.yaw - state.bodyRot));
+        float[] head = Pets.draw(pose, out, cos, time, pet.speed);
 
         // Hut des Spielers auch auf dem Tier
-        if (!Config.INSTANCE.petHat) return;
+        if (worn == Config.INSTANCE.equipped && !Config.INSTANCE.petHat) return;
         for (Cosmetics.Cosmetic hat : Cosmetics.ALL) {
-            if (hat.slot() != 0 || !Config.INSTANCE.equipped.contains(hat.id())) continue;
+            if (hat.slot() != 0 || !worn.contains(hat.id())) continue;
             pose.pushPose();
             pose.translate(0, head[0] / 16f, head[1] / 16f);
             pose.scale(head[2] / 8f, head[2] / 8f, head[2] / 8f);

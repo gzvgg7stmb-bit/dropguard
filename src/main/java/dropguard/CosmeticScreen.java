@@ -54,7 +54,7 @@ public class CosmeticScreen extends Screen {
         int cx = width / 2, cy = height / 2;
         g.fill(cx - 162, cy - 112, cx + 162, cy + 104, t.bottom());
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, Lang.lit("Cosmetics  (F5 im Spiel zum Ansehen)"), cx, cy - 106, t.accent());
+        g.centeredText(font, Lang.lit(Share.status.isEmpty() ? "Cosmetics  (F5)" : Share.status), cx, cy - 106, t.accent());
 
         for (int i = 0; i < Cosmetics.SLOTS.length; i++) {
             button(g, t, mouseX, mouseY, cx - 154 + i * 62, cy - 90, 60, Cosmetics.SLOTS[i], i == slot);
@@ -83,6 +83,10 @@ public class CosmeticScreen extends Screen {
             button(g, t, mouseX, mouseY, cx - 60, cy + 61, 120,
                     "Tier mit Hut: " + (Config.INSTANCE.petHat ? "AN" : "AUS"), Config.INSTANCE.petHat);
         }
+        button(g, t, mouseX, mouseY, cx + 82, cy - 110, 76,
+                "Teilen: " + (Config.INSTANCE.share ? "AN" : "AUS"), Config.INSTANCE.share);
+        button(g, t, mouseX, mouseY, cx - 158, cy - 110, 76,
+                "Andere: " + (Config.INSTANCE.showOthers ? "AN" : "AUS"), Config.INSTANCE.showOthers);
         button(g, t, mouseX, mouseY, cx - 154, cy + 80, 60, "Zur\u00fcck", false);
         button(g, t, mouseX, mouseY, cx - 58, cy + 80, 20, "<", false);
         g.centeredText(font, Lang.lit((page + 1) + " / " + pages()), cx, cy + 85, t.text());
@@ -116,6 +120,16 @@ public class CosmeticScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         double mx = event.x(), my = event.y();
         int cx = width / 2, cy = height / 2;
+        if (inside(mx, my, cx + 82, cy - 110, 76, 17)) {
+            Config.INSTANCE.share = !Config.INSTANCE.share;
+            Config.save();
+            return true;
+        }
+        if (inside(mx, my, cx - 158, cy - 110, 76, 17)) {
+            Config.INSTANCE.showOthers = !Config.INSTANCE.showOthers;
+            Config.save();
+            return true;
+        }
         if (inside(mx, my, cx + 60, cy - 68, 98, 126)) {
             turning = !turning; // Klick auf die Vorschau haelt sie an
             return true;

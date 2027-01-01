@@ -22,6 +22,8 @@ public class DropGuard implements ClientModInitializer {
         Auction.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Auction.tick(client);
+            Share.tick(client);
+            Lyrics.tick(client);
             while (menu.consumeClick()) client.gui.setScreen(new MenuScreen());
             if (client.level != null && !client.isPaused()) MaceEffects.tick(client.level);
         });
@@ -41,6 +43,13 @@ public class DropGuard implements ClientModInitializer {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null || client.gui.hud.isHidden()) return;
             Auction.drawWindow(g, client.font);
+        });
+
+        // Song-Lyrics
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dropguard", "lyrics"), (g, delta) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player == null || client.gui.hud.isHidden()) return;
+            Lyrics.draw(g, client.font);
         });
 
         // Schloss in der Hotbar

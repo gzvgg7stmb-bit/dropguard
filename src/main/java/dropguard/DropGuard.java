@@ -34,6 +34,7 @@ public class DropGuard implements ClientModInitializer {
                     MaceEffects.play(level, entity.getX(), entity.getY(), entity.getZ(), Config.INSTANCE.mace);
                 }
                 MaceEffects.watch(entity);
+                Lyrics.hit(entity);
             }
             return InteractionResult.PASS;
         });
@@ -49,7 +50,7 @@ public class DropGuard implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dropguard", "lyrics"), (g, delta) -> {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null || client.gui.hud.isHidden()) return;
-            Lyrics.draw(g, client.font);
+            Lyrics.draw(g, client.font, delta.getGameTimeDeltaPartialTick(false));
         });
 
         // Schloss in der Hotbar

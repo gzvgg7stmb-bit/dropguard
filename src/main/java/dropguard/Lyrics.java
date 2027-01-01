@@ -7,7 +7,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -27,8 +28,7 @@ import java.util.List;
 /** Song von Windows holen, Lyrics suchen, animiert anzeigen. */
 public final class Lyrics {
     public static final String[] ANIMATIONS = {"Einfliegen", "Pop", "Einblenden", "Welle"};
-    public static final String[] POSITIONS = {"Oben", "Mitte", "Unten"};
-    public static final int[] COLORS = {0xFFFFFF, 0x1ED760, 0x25D1DA, 0xFFD24A, 0xFF6FB5, 0xB77BFF, -1};
+    public static final String[] POSITIONS = {"Schwebend", "Oben", "Mitte", "Unten"};
 
     private static final Path FOLDER = FabricLoader.getInstance().getConfigDir().resolve("spezii-lyrics");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -165,7 +165,18 @@ public final class Lyrics {
         return URLEncoder.encode(text, StandardCharsets.UTF_8);
     }
 
-    public static void draw(GuiGraphicsExtractor g, Font font) {
+    // Zuletzt getroffener Gegner: 4 Sekunden steht der Text neben ihm
+    private static LivingEntity target = null;
+    private static long targetUntil = 0;
+
+    public static void hit(Entity entity) {
+        if (entity instanceof LivingEntity living) {
+            target = living;
+            targetUntil = System.currentTimeMillis() + 4000;
+        }
+    }
+
+    public static void draw(GuiGraphicsExtractor g, Font font, float partial) {
         Config c = Config.INSTANCE;
         Song now = song;
         List<Lrc.Line> text = lines;
@@ -174,40 +185,137 @@ public final class Lyrics {
                 + c.lyricsOffset / 10.0;
         int index = Lrc.at(text, time);
         if (index < 0 || text.get(index).text().isEmpty()) return;
-        int y = c.lyricsPosition == 0 ? 40 : c.lyricsPosition == 1 ? g.guiHeight() / 2 - 40 : g.guiHeight() - 70;
-        show(g, font, text.get(index).text(), g.guiWidth() / 2, y, g.guiWidth() - 20,
-                (float) (time - text.get(index).time()));
+        String line = text.get(index).text();
+        float age = (float) (time - text.get(index).time());
+        float length = index + 1 < text.size() ? (float) (text.get(index + 1).time() - text.get(index).time()) : 5;
+        int word = c.lyricsWords ? LyricsRender.wordAt(line, age, length) : -1;
+        float scale = c.lyricsSize / 100f;
+        if (c.lyricsEnemy && besideTarget(g, font, line, age, word, scale, partial)) return;
+        int place = Math.floorMod(c.lyricsPlace, POSITIONS.length);
+        if (place == 0 && floating(g, font, line, index, age, word, scale, partial)) return;
+        int y = place <= 1 ? 40 : place == 2 ? g.guiHeight() / 2 - 40 : g.guiHeight() - 75;
+        LyricsRender.draw(g, font, line, g.guiWidth() / 2, y, g.guiWidth() * 2 / 3, scale, age, word);
     }
 
-    // Eine Zeile mit Animation; age = Sekunden seit die Zeile dran ist
-    static void show(GuiGraphicsExtractor g, Font font, String text, int x, int y, int maxWidth, float age) {
-        Config c = Config.INSTANCE;
-        float scale = Math.min(c.lyricsSize / 100f, maxWidth / (float) Math.max(1, font.width(text)));
-        float in = Math.max(0, Math.min(1, age * c.lyricsSpeed / 100f / 0.35f));
-        float ease = 1 - (1 - in) * (1 - in) * (1 - in);
-        int rgb = COLORS[Math.floorMod(c.lyricsColor, COLORS.length)];
-        if (rgb < 0) rgb = CosmeticLayer.rainbow((System.currentTimeMillis() % 4000) / 4000f);
-        int animation = Math.floorMod(c.lyricsAnimation, ANIMATIONS.length);
-        int alpha = animation == 3 ? 255 : Math.max(8, (int) (255 * ease));
-        int color = (alpha << 24) | rgb;
+    // Welt-Punkt auf den Bildschirm: {x, y, Abstand nach vorne, Pixel pro Block}
+    private static double[] project(GuiGraphicsExtractor g, double x, double y, double z, float partial) {
+        Minecraft client = Minecraft.getInstance();
+        double dx = x - lerp(partial, client.player.xo, client.player.getX());
+        double dy = y - lerp(partial, client.player.yo, client.player.getY()) - client.player.getEyeHeight();
+        double dz = z - lerp(partial, client.player.zo, client.player.getZ());
+        double yaw = Math.toRadians(client.player.getViewYRot(partial));
+        double pitch = Math.toRadians(client.player.getViewXRot(partial));
+        double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
+        double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+        double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        double depth = dx * fx + dy * fy + dz * fz;
+        if (depth < 0.5) return null;
+        double focal = g.guiHeight() / 2.0 / Math.tan(Math.toRadians(client.options.fov().get()) / 2);
+        double sx = g.guiWidth() / 2.0 + (dx * rx + dz * rz) / depth * focal;
+        double sy = g.guiHeight() / 2.0 - (dx * ux + dy * uy + dz * uz) / depth * focal;
+        return new double[]{sx, sy, depth, focal / depth};
+    }
 
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        if (animation == 0) g.pose().translate((1 - ease) * -120, 0);
-        float pop = animation == 1 ? 0.4f + 0.6f * ease + (float) Math.sin(in * Math.PI) * 0.25f : 1;
-        g.pose().scale(scale * pop, scale * pop);
-        if (animation == 3) {
-            int left = -font.width(text) / 2, i = 0;
-            for (int point : text.codePoints().toArray()) {
-                String letter = new String(Character.toChars(point));
-                int width = font.width(letter);
-                int wave = Math.round((float) Math.sin(age * 6 * c.lyricsSpeed / 100f - i++ * 0.5f) * 2);
-                g.centeredText(font, Component.literal(letter), left + (width + 1) / 2, wave, color);
-                left += width;
-            }
-        } else {
-            g.centeredText(font, Component.literal(text), 0, 0, color);
+    private static boolean besideTarget(GuiGraphicsExtractor g, Font font, String line, float age, int word,
+                                        float scale, float partial) {
+        Minecraft client = Minecraft.getInstance();
+        LivingEntity enemy = target;
+        if (enemy == null || client.player == null || System.currentTimeMillis() > targetUntil
+                || !enemy.isAlive() || enemy.level() != client.level || !client.options.getCameraType().isFirstPerson()) {
+            return false;
         }
+        double[] at = project(g, lerp(partial, enemy.xo, enemy.getX()),
+                lerp(partial, enemy.yo, enemy.getY()) + enemy.getBbHeight() * 0.75,
+                lerp(partial, enemy.zo, enemy.getZ()), partial);
+        if (at == null) return false;
+        float small = Math.max(0.6f, scale * 0.55f);
+        int half = (int) (60 * small);
+        // knapp rechts neben dem Gegner
+        int x = Math.max(half + 4, Math.min(g.guiWidth() - half - 4, (int) (at[0] + 0.7 * at[3]) + half));
+        int y = Math.max(4, Math.min(g.guiHeight() - 50, (int) at[1] - 6));
+        LyricsRender.draw(g, font, line, x, y, half * 2, small, age, word);
+        return true;
+    }
+
+    /** Eine Zeile, die an einem Punkt in der Welt haengt. */
+    private static final class Floater {
+        String text;
+        int index;
+        double x, y, z;
+        float tilt;
+        long born;
+    }
+
+    private static Floater current = null, previous = null;
+    private static long lastFrame = 0;
+
+    private static boolean floating(GuiGraphicsExtractor g, Font font, String line, int index, float age, int word,
+                                    float scale, float partial) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || !client.options.getCameraType().isFirstPerson()) return false;
+        long now = System.currentTimeMillis();
+        float passed = Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+
+        // Wunschplatz: 5 Bloecke vor dir, abwechselnd links und rechts
+        double yaw = Math.toRadians(client.player.getViewYRot(partial));
+        double pitch = Math.toRadians(client.player.getViewXRot(partial));
+        double side = (index % 2 == 0 ? -1 : 1) * 1.1;
+        double flat = Math.cos(pitch) * 5;
+        double wantX = client.player.getX() - Math.sin(yaw) * flat - Math.cos(yaw) * side;
+        double wantZ = client.player.getZ() + Math.cos(yaw) * flat - Math.sin(yaw) * side;
+        double wantY = client.player.getEyeY() - Math.sin(pitch) * 5 + 0.7 + (index % 3) * 0.25;
+
+        if (current == null || current.index != index || !current.text.equals(line)) {
+            previous = current;
+            current = new Floater();
+            current.text = line;
+            current.index = index;
+            current.x = wantX;
+            current.y = wantY;
+            current.z = wantZ;
+            current.tilt = (index % 2 == 0 ? -1 : 1) * (4 + (index * 7) % 6);
+            current.born = now;
+        }
+        // Aus dem Blick oder zu weit weg: sanft nachschweben
+        double[] at = project(g, current.x, current.y, current.z, partial);
+        boolean lost = at == null || at[2] > 9 || at[2] < 2.5 || at[0] < g.guiWidth() * 0.12
+                || at[0] > g.guiWidth() * 0.88 || at[1] < g.guiHeight() * 0.05 || at[1] > g.guiHeight() * 0.8;
+        if (lost) {
+            double follow = 1 - Math.exp(-5 * passed);
+            current.x += (wantX - current.x) * follow;
+            current.y += (wantY - current.y) * follow;
+            current.z += (wantZ - current.z) * follow;
+            at = project(g, current.x, current.y, current.z, partial);
+        }
+        // Die alte Zeile schwebt nach oben weg
+        float gone = (now - current.born) / 900f;
+        if (previous != null && gone < 1) {
+            double[] old = project(g, previous.x, previous.y + gone * 1.2, previous.z, partial);
+            if (old != null) {
+                LyricsRender.opacity = (1 - gone) * 0.7f;
+                hang(g, font, previous, old, scale, 10, -1);
+                LyricsRender.opacity = 1;
+            }
+        }
+        if (at != null) hang(g, font, current, at, scale, age, word);
+        return true;
+    }
+
+    // schraeg, leicht wippend, und kleiner je weiter weg
+    private static void hang(GuiGraphicsExtractor g, Font font, Floater floater, double[] at, float scale, float age,
+                             int word) {
+        double time = System.currentTimeMillis() / 1000.0;
+        float near = (float) Math.max(0.55, Math.min(1.6, 5 / at[2]));
+        float angle = (float) Math.toRadians(floater.tilt + Math.sin(time * 1.3 + floater.index) * 2.5);
+        g.pose().pushMatrix();
+        g.pose().translate((float) at[0], (float) (at[1] + Math.sin(time * 2 + floater.index) * 4));
+        g.pose().rotate(angle);
+        LyricsRender.draw(g, font, floater.text, 0, 0, g.guiWidth() / 2, scale * near, age, word);
         g.pose().popMatrix();
+    }
+
+    private static double lerp(float p, double from, double to) {
+        return from + (to - from) * p;
     }
 }

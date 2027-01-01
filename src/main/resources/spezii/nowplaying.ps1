@@ -1,4 +1,4 @@
-# Spezii Essentials: fragt Windows, welcher Song in Spotify oder Amazon Music laeuft.
+# Spezii Essentials: fragt Windows, welcher Song in Spotify, Amazon Music oder Apple Music laeuft.
 param([int]$parent)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -20,7 +20,7 @@ while (Get-Process -Id $parent -ErrorAction SilentlyContinue) {
     $line = "NONE"
     try {
         foreach ($session in $manager.GetSessions()) {
-            if ($session.SourceAppUserModelId -notmatch 'Spotify|Amazon') { continue }
+            if ($session.SourceAppUserModelId -notmatch 'Spotify|Amazon|AppleMusic') { continue }
             $media = Await ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
             $time = $session.GetTimelineProperties()
             $playing = [int]($session.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing')
@@ -28,6 +28,10 @@ while (Get-Process -Id $parent -ErrorAction SilentlyContinue) {
             if ($playing) { $position += ([DateTimeOffset]::Now - $time.LastUpdatedTime).TotalSeconds }
             $title = $media.Title -replace "[`t`r`n]", " "
             $artist = $media.Artist -replace "[`t`r`n]", " "
+            # Apple Music meldet "Kuenstler - Album" mit langem Strich: nur den Kuenstler behalten
+            if ($session.SourceAppUserModelId -match 'AppleMusic') {
+                $artist = ($artist -split (" " + [char]0x2014 + " "))[0]
+            }
             if ($title) {
                 $line = "SONG`t" + $position.ToString($culture) + "`t" + $playing + "`t" + $artist + "`t" + $title
                 if ($playing) { break }

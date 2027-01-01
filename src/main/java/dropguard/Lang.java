@@ -11,6 +11,15 @@ import java.util.regex.Pattern;
 /** Deutsch ist die Grundsprache, hier stehen die englischen Texte. */
 public final class Lang {
     private static final String[][] WORDS = {
+            {"Schwebend", "Floating"},
+            {"Sonnenuntergang", "Sunset"}, {"Ozean", "Ocean"}, {"Spotify-Gr\u00fcn", "Spotify Green"},
+            {"Dunkelblau", "Dark Blue"}, {"Hellblau", "Light Blue"}, {"Babyrosa", "Baby Pink"},
+            {"Regenbogen-Neon", "Rainbow Neon"}, {"Neon Gr\u00fcn", "Neon Green"}, {"Regenbogen", "Rainbow"},
+            {"Wei\u00df", "White"}, {"T\u00fcrkis", "Teal"}, {"Blau", "Blue"}, {"Lila", "Purple"},
+            {"Violett", "Violet"}, {"Rosa", "Rose"}, {"Rot", "Red"}, {"Weinrot", "Wine Red"}, {"Gelb", "Yellow"},
+            {"Limette", "Lime"}, {"Silber", "Silver"}, {"Feuer", "Fire"}, {"Eis", "Ice"}, {"Stil", "Style"},
+            {"Farbe", "Color"}, {"Fett", "Bold"}, {"Kursiv", "Italic"}, {"W\u00f6rter", "Words"},
+            {"Gegner", "Enemy"},
             {"Keine Verbindung zu Windows", "No connection to Windows"},
             {"So sehen deine Lyrics aus", "This is how your lyrics look"},
             {"Start fehlgeschlagen", "Could not start"},

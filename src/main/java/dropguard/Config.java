@@ -55,6 +55,9 @@ public class Config {
     public boolean lyrics = false;
     public int lyricsSize = 150, lyricsSpeed = 100, lyricsOffset = 0;  // Versatz in Zehntelsekunden
     public int lyricsPosition = 2, lyricsColor = 0, lyricsAnimation = 0;
+    public int lyricsPlace = 0;  // 0 = schwebend, 1 oben, 2 mitte, 3 unten
+    public int lyricsStyle = 0;
+    public boolean lyricsBold = false, lyricsItalic = false, lyricsWords = true, lyricsEnemy = true;
     public boolean share = false;      // Cosmetics mit anderen teilen
     public boolean showOthers = true;  // Cosmetics der anderen anzeigen
     public boolean petHat = true;  // Tier traegt den ausgeruesteten Hut

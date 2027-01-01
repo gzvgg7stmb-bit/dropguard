@@ -25,6 +25,7 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     record Face(float[] p, int color) {
     }
 
+    static float brightness = 1f; // dunkel in Hoehlen und Raeumen
     static final List<Face> captured = new ArrayList<>();
 
     static final class Mesh {
@@ -48,8 +49,55 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             box(x - half, y - half, z - half, x + half, y + half, z + half, c);
         }
 
+        // Zerlegt grosse Flaechen in kleine "Pixel" mit Struktur und Farbverlauf
+        private void detail() {
+            List<Face> fine = new ArrayList<>();
+            for (int index = 0; index < faces.size(); index++) {
+                float[] p = faces.get(index).p();
+                int color = faces.get(index).color();
+                int across = cells(p, 0, 1, 3, 2), down = cells(p, 0, 3, 1, 2);
+                for (int i = 0; i < across; i++) {
+                    for (int j = 0; j < down; j++) {
+                        float[] q = new float[12];
+                        point(p, i / (float) across, j / (float) down, q, 0);
+                        point(p, (i + 1) / (float) across, j / (float) down, q, 3);
+                        point(p, (i + 1) / (float) across, (j + 1) / (float) down, q, 6);
+                        point(p, i / (float) across, (j + 1) / (float) down, q, 9);
+                        int hash = (index * 73 + i * 151 + j * 283) % 17;
+                        float grain = 0.91f + hash * 0.011f;
+                        float fade = down > 1 ? 1.08f - 0.22f * j / (down - 1f) : 1f;
+                        fine.add(new Face(q, shade(color, grain * fade * brightness)));
+                    }
+                }
+            }
+            faces.clear();
+            faces.addAll(fine);
+        }
+
+        private static int cells(float[] p, int a, int b, int c, int d) {
+            double first = Math.sqrt(sq(p[b * 3] - p[a * 3]) + sq(p[b * 3 + 1] - p[a * 3 + 1])
+                    + sq(p[b * 3 + 2] - p[a * 3 + 2]));
+            double second = Math.sqrt(sq(p[d * 3] - p[c * 3]) + sq(p[d * 3 + 1] - p[c * 3 + 1])
+                    + sq(p[d * 3 + 2] - p[c * 3 + 2]));
+            return Math.max(1, Math.min(6, (int) Math.round(Math.max(first, second) / 1.2)));
+        }
+
+        private static float sq(float v) {
+            return v * v;
+        }
+
+        // Punkt im Viereck: u von Ecke 0 nach 1, v von oben nach unten
+        private static void point(float[] p, float u, float v, float[] out, int at) {
+            for (int k = 0; k < 3; k++) {
+                float top = p[k] + (p[3 + k] - p[k]) * u;
+                float bottom = p[9 + k] + (p[6 + k] - p[9 + k]) * u;
+                out[at + k] = top + (bottom - top) * v;
+            }
+        }
+
         void submit(PoseStack pose, SubmitNodeCollector collector) {
             if (faces.isEmpty()) return;
+            detail();
             if (collector == null) { // fuer die Vorschau im Menue einsammeln
                 for (Face face : faces) {
                     float[] p = new float[12];
@@ -85,9 +133,9 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     static int shade(int color, float factor) {
-        int r = (int) (((color >> 16) & 255) * factor);
-        int g = (int) (((color >> 8) & 255) * factor);
-        int b = (int) ((color & 255) * factor);
+        int r = Math.min(255, (int) (((color >> 16) & 255) * factor));
+        int g = Math.min(255, (int) (((color >> 8) & 255) * factor));
+        int b = Math.min(255, (int) ((color & 255) * factor));
         return (r << 16) | (g << 8) | b;
     }
 
@@ -116,6 +164,9 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         for (Cosmetics.Cosmetic cos : Cosmetics.ALL) {
             if (!c.equipped.contains(cos.id())) continue;
             int main = cos.color() < 0 ? rainbow(time * 0.25f) : cos.color();
+            // Auren leuchten selbst, alles andere richtet sich nach dem Licht
+            int level = Math.max((light >> 4) & 15, (light >> 20) & 15);
+            brightness = cos.slot() == 3 ? 1f : 0.4f + 0.6f * level / 15f;
             pose.pushPose();
             if (cos.slot() == 4) {
                 pet(pose, collector, cos, state, time);
@@ -129,6 +180,14 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                 else aura(pose, collector, cos, main, time);
             }
             pose.popPose();
+            if (cos.slot() < 3 && cos.rarity() >= 2) {
+                pose.pushPose();
+                (cos.slot() == 0 ? getParentModel().head : getParentModel().body).translateAndRotate(pose);
+                Mesh glitter = new Mesh();
+                Extras.glitter(glitter, cos, main, time);
+                glitter.submit(pose, collector);
+                pose.popPose();
+            }
         }
     }
 
@@ -192,6 +251,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     static void head(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
         int a = cos.accent();
+        if (Extras.head(m, cos, main, time)) {
+            m.submit(pose, out);
+            return;
+        }
         switch (cos.shape()) {
             case "santa" -> {
                 m.box(-4.6f, -9.4f, -4.6f, 4.6f, -7.4f, 4.6f, a);
@@ -346,6 +409,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
     }
 
+    private static float arch(float i) {
+        return -(float) Math.sin(i / 8f * Math.PI * 0.8f) * 6;
+    }
+
     static void wings(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         String shape = cos.shape();
         int a = cos.accent();
@@ -356,14 +423,31 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             pose.translate(s / 16f, 3 / 16f, 2.4f / 16f);
             pose.mulPose(Axis.YP.rotationDegrees(-s * flap));
             Mesh m = new Mesh();
-            switch (shape) {
+            if (!Extras.wing(m, cos, s, main, time)) switch (shape) {
                 case "angel" -> {
+                    // oberer Fluegelknochen
                     for (int i = 0; i < 9; i++) {
-                        float x = i * 2.1f, lift = -(float) Math.sin(i / 8f * Math.PI * 0.8f) * 6;
-                        float len = 6 + i * 0.9f;
-                        m.box(s * x, lift - 1, 0, s * (x + 2.4f), lift + 1, 0.9f, main);
-                        m.quad(i % 2 == 0 ? main : a, s * x, lift + 1, 0.3f, s * (x + 2), lift + 1, 0.3f,
-                                s * (x + 2.8f), lift + len, 0.3f, s * (x + 1), lift + len + 1, 0.3f);
+                        float x = i * 2.1f, lift = arch(i);
+                        m.box(s * x, lift - 1.2f, -0.2f, s * (x + 2.3f), lift + 0.6f, 1.1f, main);
+                    }
+                    // drei Lagen spitze Federn: lang hinten, kurz vorne
+                    for (int layer = 0; layer < 3; layer++) {
+                        int count = 12 - layer * 2;
+                        for (int i = 0; i < count; i++) {
+                            float pos = i * (18f / count), lift = arch(pos / 2.1f);
+                            float len = (7 + pos * 0.65f) * (1 - layer * 0.28f)
+                                    + (float) Math.sin(time * 2.4f - i * 0.4f) * 0.4f;
+                            float z = 0.9f - layer * 0.5f, lean = 0.8f + pos * 0.14f;
+                            int color = layer == 0 ? (i % 2 == 0 ? a : shade(a, 0.9f))
+                                    : shade(main, i % 2 == 0 ? 1f : 0.93f);
+                            float x = pos + 0.2f, w = 18f / count + 0.4f;
+                            m.quad(color, s * x, lift, z, s * (x + w), lift, z, s * (x + w + lean * 0.8f),
+                                    lift + len * 0.75f, z, s * (x + lean), lift + len, z);
+                            // heller Federkiel
+                            m.quad(0xFFFFFF, s * (x + w * 0.45f), lift, z - 0.1f, s * (x + w * 0.6f), lift, z - 0.1f,
+                                    s * (x + lean + 0.2f), lift + len * 0.8f, z - 0.1f, s * (x + lean),
+                                    lift + len * 0.8f, z - 0.1f);
+                        }
                     }
                 }
                 case "demon", "dragon" -> {
@@ -408,6 +492,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     // Schultern: rechts und links neben dem Kopf
     static void shoulder(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
+        if (Extras.shoulder(m, cos, main, time)) {
+            m.submit(pose, out);
+            return;
+        }
         int a = cos.accent();
         float bob = (float) Math.sin(time * 2.2f) * 0.8f;
         switch (cos.shape()) {
@@ -450,6 +538,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     // Aura rund um den Koerper, y = 24 ist der Boden
     static void aura(PoseStack pose, SubmitNodeCollector out, Cosmetics.Cosmetic cos, int main, float time) {
         Mesh m = new Mesh();
+        if (Extras.aura(m, cos, main, time)) {
+            m.submit(pose, out);
+            return;
+        }
         int a = cos.accent();
         switch (cos.shape()) {
             case "orbit" -> {

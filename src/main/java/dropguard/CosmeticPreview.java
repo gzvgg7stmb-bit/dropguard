@@ -18,6 +18,7 @@ final class CosmeticPreview {
         float time = (System.currentTimeMillis() % 100000) / 1000f;
         PoseStack pose = new PoseStack();
         CosmeticLayer.captured.clear();
+        CosmeticLayer.brightness = 1f;
         Cosmetics.Cosmetic pet = null, hat = null;
         for (Cosmetics.Cosmetic cos : worn) {
             if (cos.slot() == 4) pet = cos;
@@ -53,6 +54,11 @@ final class CosmeticPreview {
                     case 3 -> CosmeticLayer.aura(pose, null, cos, main, time);
                     default -> {
                     }
+                }
+                if (cos.slot() < 3 && cos.rarity() >= 2) {
+                    CosmeticLayer.Mesh glitter = new CosmeticLayer.Mesh();
+                    Extras.glitter(glitter, cos, main, time);
+                    glitter.submit(pose, null);
                 }
             }
         }

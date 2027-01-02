@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
-version = '2.6.0'
+version = '2.9.0'
 group = 'dropguard'
 
 dependencies {

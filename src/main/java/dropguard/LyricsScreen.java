@@ -19,7 +19,7 @@ public class LyricsScreen extends Screen {
                 "Stil: " + LyricsRender.STYLES[Math.floorMod(c.lyricsStyle, LyricsRender.STYLES.length)],
                 "Farbe: " + LyricsRender.COLOR_NAMES[Math.floorMod(c.lyricsColor, LyricsRender.COLORS.length)],
                 "Animation: " + Lyrics.ANIMATIONS[Math.floorMod(c.lyricsAnimation, Lyrics.ANIMATIONS.length)],
-                "Position: " + Lyrics.POSITIONS[Math.floorMod(c.lyricsPosition, Lyrics.POSITIONS.length)]};
+                "Position: " + Lyrics.POSITIONS[Math.floorMod(c.lyricsPlace, Lyrics.POSITIONS.length)]};
     }
 
     private String[] values() {
@@ -104,7 +104,7 @@ public class LyricsScreen extends Screen {
             if (i == 1) c.lyricsStyle = (c.lyricsStyle + 1) % LyricsRender.STYLES.length;
             if (i == 2) c.lyricsColor = (c.lyricsColor + 1) % LyricsRender.COLORS.length;
             if (i == 3) c.lyricsAnimation = (c.lyricsAnimation + 1) % Lyrics.ANIMATIONS.length;
-            if (i == 4) c.lyricsPosition = (c.lyricsPosition + 1) % Lyrics.POSITIONS.length;
+            if (i == 4) c.lyricsPlace = (c.lyricsPlace + 1) % Lyrics.POSITIONS.length;
             Config.save();
             return true;
         }

@@ -15,7 +15,11 @@ public final class Pets {
         float step = (float) Math.sin(time * 11) * 1.6f * speed;
         float hop = (float) Math.abs(Math.sin(time * 9)) * 3 * speed;
         float idle = (float) Math.sin(time * 2) * 0.3f;
-        float[] head;
+        float[] head = Critters.draw(m, pet.shape(), c, a, time, step, hop, idle);
+        if (head != null) {
+            m.submit(pose, out);
+            return head;
+        }
         switch (pet.shape()) {
             case "penguin", "owl", "parrot" -> {
                 boolean flies = !pet.shape().equals("penguin");
@@ -139,14 +143,16 @@ public final class Pets {
                 m.cube(0, y - 2.7f, -3.1f, 0.55f, a);
                 head = new float[]{y - 8, 0, 7};
             }
-            default -> head = fourLegs(m, pet.shape(), c, a, time, step, pet.shape().equals("bunny") ? hop : 0, idle);
+            default -> {
+                head = fourLegs(m, pet.shape(), c, a, time, step, pet.shape().equals("bunny") ? hop : 0, idle);
+            }
         }
         m.submit(pose, out);
         return head;
     }
 
     // Hund, Katze, Fuchs, Wolf, Panda, Hase, Rentier, Einhorn, Waschbaer
-    private static float[] fourLegs(CosmeticLayer.Mesh m, String kind, int c, int a, float time, float step, float hop,
+    static float[] fourLegs(CosmeticLayer.Mesh m, String kind, int c, int a, float time, float step, float hop,
                                     float idle) {
         boolean tall = kind.equals("reindeer") || kind.equals("unicorn");
         float leg = tall ? 7 : 3.5f;

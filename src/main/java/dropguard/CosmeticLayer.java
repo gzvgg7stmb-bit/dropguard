@@ -52,7 +52,15 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
 
         // Zerlegt grosse Flaechen in kleine "Pixel" mit Struktur und Farbverlauf
+        boolean plain = false; // Federn und Stoff haben ihren eigenen Verlauf
+
         private void detail() {
+            if (plain) {
+                for (int i = 0; i < faces.size(); i++) {
+                    faces.set(i, new Face(faces.get(i).p(), shade(faces.get(i).color(), brightness)));
+                }
+                return;
+            }
             List<Face> fine = new ArrayList<>();
             for (int index = 0; index < faces.size(); index++) {
                 float[] p = faces.get(index).p();
@@ -382,6 +390,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         Mesh m = new Mesh();
         int a = cos.accent();
         String shape = cos.shape();
+        if (Feathers.back(m, cos, main, time)) {
+            m.submit(pose, out);
+            return;
+        }
         switch (shape) {
             case "backpack" -> {
                 m.box(-3.5f, 1.5f, 2, 3.5f, 10, 5.5f, main);
@@ -436,48 +448,6 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             pose.mulPose(Axis.YP.rotationDegrees(-s * flap));
             Mesh m = new Mesh();
             if (!Extras.wing(m, cos, s, main, time)) switch (shape) {
-                case "angel" -> {
-                    // oberer Fluegelknochen
-                    for (int i = 0; i < 9; i++) {
-                        float x = i * 2.1f, lift = arch(i);
-                        m.box(s * x, lift - 1.2f, -0.2f, s * (x + 2.3f), lift + 0.6f, 1.1f, main);
-                    }
-                    // drei Lagen spitze Federn: lang hinten, kurz vorne
-                    for (int layer = 0; layer < 3; layer++) {
-                        int count = 12 - layer * 2;
-                        for (int i = 0; i < count; i++) {
-                            float pos = i * (18f / count), lift = arch(pos / 2.1f);
-                            float len = (7 + pos * 0.65f) * (1 - layer * 0.28f)
-                                    + (float) Math.sin(time * 2.4f - i * 0.4f) * 0.4f;
-                            float z = 0.9f - layer * 0.5f, lean = 0.8f + pos * 0.14f;
-                            int color = layer == 0 ? (i % 2 == 0 ? a : shade(a, 0.9f))
-                                    : shade(main, i % 2 == 0 ? 1f : 0.93f);
-                            float x = pos + 0.2f, w = 18f / count + 0.4f;
-                            m.quad(color, s * x, lift, z, s * (x + w), lift, z, s * (x + w + lean * 0.8f),
-                                    lift + len * 0.75f, z, s * (x + lean), lift + len, z);
-                            // heller Federkiel
-                            m.quad(0xFFFFFF, s * (x + w * 0.45f), lift, z - 0.1f, s * (x + w * 0.6f), lift, z - 0.1f,
-                                    s * (x + lean + 0.2f), lift + len * 0.8f, z - 0.1f, s * (x + lean),
-                                    lift + len * 0.8f, z - 0.1f);
-                        }
-                    }
-                }
-                case "demon", "dragon" -> {
-                    float[][] tips = shape.equals("demon")
-                            ? new float[][]{{18, -7}, {16, 4}, {11, 9}, {5, 10}}
-                            : new float[][]{{22, -9}, {21, 3}, {15, 11}, {7, 13}};
-                    for (int i = 0; i < tips.length; i++) {
-                        float[] tip = tips[i];
-                        float[] next = i + 1 < tips.length ? tips[i + 1] : new float[]{0, 8};
-                        // Haut zwischen zwei Fingern
-                        m.quad(shade(main, i % 2 == 0 ? 1f : 0.8f), 0, 0, 0.2f, s * tip[0], tip[1], 0.2f,
-                                s * (tip[0] + next[0]) * 0.42f, (tip[1] + next[1]) * 0.42f, 0.2f,
-                                s * next[0], next[1], 0.2f);
-                        // Knochen
-                        m.quad(a, 0, -0.6f, 0, s * tip[0], tip[1] - 0.3f, 0, s * tip[0], tip[1] + 0.4f, 0, 0, 0.6f, 0);
-                        m.cube(s * tip[0], tip[1], 0, 0.6f, a);
-                    }
-                }
                 case "butterfly", "fairy" -> {
                     float alphaScale = shape.equals("fairy") ? 0.85f : 1f;
                     m.quad(main, 0, 0, 0, s * 8 * alphaScale, -10, 0, s * 15 * alphaScale, -7, 0, s * 9, 3, 0);

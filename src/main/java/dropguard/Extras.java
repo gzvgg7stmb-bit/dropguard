@@ -39,6 +39,7 @@ final class Extras {
 
     static boolean head(CosmeticLayer.Mesh m, Cosmetics.Cosmetic c, int main, float time) {
         int a = c.accent();
+        if (Feathers.face(m, c, main, time)) return true;
         switch (c.shape()) {
             case "floatcrown" -> {
                 float y = -12 + sin(time * 2) * 0.8f;
@@ -119,6 +120,7 @@ final class Extras {
     // ein Fluegel; s = -1 links, 1 rechts
     static boolean wing(CosmeticLayer.Mesh m, Cosmetics.Cosmetic c, int s, int main, float time) {
         int a = c.accent();
+        if (Feathers.wing(m, c, s, main, time)) return true;
         switch (c.shape()) {
             case "garland" -> { // Aeste mit blinkenden Lichtern
                 int[] lamps = {0xFF3B4E, 0xFFE03B, 0x39FF88, 0x3D8BFF, 0xFF6FB5};

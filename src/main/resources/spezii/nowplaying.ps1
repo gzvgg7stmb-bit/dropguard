@@ -25,7 +25,9 @@ while (Get-Process -Id $parent -ErrorAction SilentlyContinue) {
             $time = $session.GetTimelineProperties()
             $playing = [int]($session.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing')
             $position = $time.Position.TotalSeconds
-            if ($playing) { $position += ([DateTimeOffset]::Now - $time.LastUpdatedTime).TotalSeconds }
+            # wie alt die Angabe von Windows ist, rechnet die Mod selbst mit ein
+            $age = ([DateTimeOffset]::Now - $time.LastUpdatedTime).TotalSeconds
+            $duration = ($time.EndTime - $time.StartTime).TotalSeconds
             $title = $media.Title -replace "[`t`r`n]", " "
             $artist = $media.Artist -replace "[`t`r`n]", " "
             # Apple Music meldet "Kuenstler - Album" mit langem Strich: nur den Kuenstler behalten
@@ -33,7 +35,7 @@ while (Get-Process -Id $parent -ErrorAction SilentlyContinue) {
                 $artist = ($artist -split (" " + [char]0x2014 + " "))[0]
             }
             if ($title) {
-                $line = "SONG`t" + $position.ToString($culture) + "`t" + $playing + "`t" + $artist + "`t" + $title
+                $line = "SONG`t" + $position.ToString($culture) + "`t" + $playing + "`t" + $artist + "`t" + $title + "`t" + $duration.ToString($culture) + "`t" + $age.ToString($culture)
                 if ($playing) { break }
             }
         }
